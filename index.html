@@ -188,20 +188,37 @@ form.add{padding:20px;display:grid;gap:16px}
 /* list */
 .list{margin:0;padding:0;list-style:none}
 .list.panel{overflow:hidden}
-.task{position:relative;display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 20px;border-top:1px solid var(--line)}
+.task{position:relative;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:16px;align-items:center;padding:24px 24px 24px 16px;border-top:1px solid var(--line)}
 .task:first-child{border-top:0}
 .task.live{box-shadow:inset 3px 0 0 var(--accent)}
 .livetag{font:500 12px/16px var(--mono);color:var(--accent-ink);font-variant-numeric:tabular-nums}
 .livetag.paused{color:var(--ink2)}
 .livetag.now{display:inline-flex;align-items:center;gap:8px;padding:0 8px}
 .livetag.now::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
-.task.first-up{background:var(--raised)}
+.task.first-up{background:transparent}
 .grip{border:0;background:transparent;color:var(--ink3);width:20px;height:32px;margin-left:-8px;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:6px;transition:color .15s var(--ease)}
 .grip:hover,.grip:focus-visible{color:var(--ink)}
 .grip:active{cursor:grabbing}
 #queue .task{transition:transform .18s var(--ease),background-color .15s var(--ease)}
 #queue .task.drag{transition:none;z-index:5;background:var(--card);box-shadow:0 8px 24px rgba(31,27,22,.18),0 0 0 1px var(--line);border-radius:12px}
-.task.dn{grid-template-columns:28px minmax(0,1fr) auto}
+.task.dn{grid-template-columns:20px minmax(0,1fr);padding:16px 24px 16px 16px}
+.task.dn .tt{font-size:18px;line-height:24px;color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--ink3)}
+.task.dn .rank{display:grid;place-items:center;color:var(--ink3);margin-left:-8px}
+.tc{min-width:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:8px;background:var(--raised);color:var(--ink2);font:400 13px/16px var(--sans);font-variant-numeric:tabular-nums}
+.tag .i,.tag .i svg{width:14px;height:14px}
+.tag.hot{background:color-mix(in srgb,var(--accent) 20%,var(--card));color:var(--accent-ink)}
+.tag.hot.late{background:color-mix(in srgb,var(--alarm) 14%,var(--card));color:var(--alarm)}
+.tag.live{background:var(--ink);color:var(--on-ink);font-family:var(--mono);font-size:12px}
+.tag.live.paused{background:var(--raised);color:var(--ink2)}
+.tags .x{margin-left:auto;width:28px;height:28px}
+.task .tt{font:400 26px/32px var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.task .meta{margin-top:8px}
+.start{width:80px;height:80px;border-radius:50%;border:0;background:var(--ink);color:var(--on-ink);font:500 14px/16px var(--sans);display:grid;place-items:center;transition:transform .15s var(--ease),opacity .15s var(--ease)}
+.start:hover{opacity:.88}
+.start:active{transform:scale(.96)}
+.start.going{background:transparent;color:var(--accent-ink);box-shadow:inset 0 0 0 2px var(--accent);cursor:default}
 .rank{font:400 13px/20px var(--mono);color:var(--ink3);font-variant-numeric:tabular-nums}
 .first-up .rank{color:var(--ink)}
 .tt{font-weight:500;font-size:15px;overflow-wrap:anywhere}
@@ -249,7 +266,7 @@ body.floatmode .modal{display:none}
   .aside-in{position:static}
   h1{font-size:36px;line-height:36px}
 }
-@media(max-width:520px){.task{grid-template-columns:20px 24px minmax(0,1fr);gap:8px;padding:16px}.ops{grid-column:3}.dn{grid-template-columns:24px minmax(0,1fr) auto!important}.cap{width:100%}}
+@media(max-width:520px){.task{gap:12px;padding:20px 16px 20px 12px}.task .tt{font-size:22px;line-height:28px}.start{width:64px;height:64px;font-size:13px}.cap{width:100%}}
 </style>
 </head>
 <body>
@@ -366,6 +383,7 @@ const ICONS = {
   pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
   play:'<path d="M8 5.5v13a.5.5 0 0 0 .77.42l10-6.5a.5.5 0 0 0 0-.84l-10-6.5A.5.5 0 0 0 8 5.5z"/>',
   grip:'<path d="M9 5.5v.01M15 5.5v.01M9 12v.01M15 12v.01M9 18.5v.01M15 18.5v.01" stroke-width="2.4"/>',
+  chev:'<path d="m7 11 5-5 5 5M7 18l5-5 5 5"/>',
   pop:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'
 };
 function icon(name){ const s = h('span',{class:'i','aria-hidden':'true'}); s.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[name]+'</svg>'; return s; }
@@ -927,34 +945,29 @@ function render(){
   $('resetOrder').classList.toggle('hide', !custom);
   const ql = $('queue');
   if(!pa.length){
-    ql.replaceChildren(h('li',{class:'empty'}, today.length ? 'Nothing left for today' : 'Nothing planned yet. Add a task with an estimate and a half.'));
+    ql.replaceChildren(h('li',{class:'empty'}, today.length ? 'Nothing left for today' : 'Nothing planned yet. Add a task with an estimate and a deadline.'));
   } else {
-    const act = active();
     ql.replaceChildren(...pa.map((x,i) => {
-      const t = x.t, live = x.kind==='run', first = i===0 && !act;
-      const reason = (i===0 && !live)
-        ? (custom ? 'First in your order' : t.due ? 'Due '+clock(t.due)+', '+(((t.due - x.start)/60000 - t.est) >= 0 ? fmtMin((t.due - x.start)/60000 - t.est)+' of slack' : 'already tight') : t.half==='first' ? 'Due in the first half' + (q.filter(y=>y.t.half==='first').length>1 ? ', and the shortest of those' : '') : 'Nothing is due in the first half')
-        : null;
+      const t = x.t, live = x.kind==='run';
+      const hot = t.due || t.half==='first';
       const status = t.pausedAt ? 'Paused' : 'Running';
-      return h('li',{class:'task'+(i===0?' first-up':'')+(live?' live':''), 'data-id':t.id},
+      const tags = [
+        live ? h('span',{class:'tag live'+(t.pausedAt ? ' paused' : ''), 'data-rem':t.id}, status+' · '+mmss(remMs(t))+' left') : null,
+        hot ? h('span',{class:'tag hot'+(x.late ? ' late' : '')}, icon('chev'), t.due ? 'Due '+clock(t.due) : 'First half') : null,
+        h('span',{class:'tag'}, t.est+' min'),
+        !hot ? h('span',{class:'tag'}, 'Second half') : null,
+        h('button',{class:'x', type:'button', 'aria-label':'Delete task', title:'Delete', onclick:()=>remove(t.id)}, icon('x'))
+      ];
+      const when = live ? '' : clock(x.start)+' – '+clock(x.end)+(x.late ? ' · past '+clock(t.due || splitTs()) : '');
+      return h('li',{class:'task'+(live?' live':''), 'data-id':t.id},
         h('button',{class:'grip', type:'button', 'aria-label':'Reorder: drag, or use the up and down arrow keys', title:'Drag to reorder', 'data-id':t.id,
           onpointerdown:ev => startDrag(ev, i), onkeydown:ev => keyMove(ev, i)}, icon('grip')),
-        h('div',{class:'rank'}, pad(i+1)),
-        h('div',{},
+        h('div',{class:'tc'},
+          h('div',{class:'tags'}, ...tags),
           h('div',{class:'tt'}, t.title),
-          h('div',{class:'meta'},
-            h('span',{class:'n'}, '#'+t.n),
-            h('span',{class:'half '+t.half}, t.half==='first' ? 'First half' : 'Second half'),
-            h('span',{}, fmtMin(t.est)),
-            t.due ? h('span',{class:'duetag'}, 'due '+clock(t.due)) : null,
-            live ? h('span',{class:'livetag'+(t.pausedAt ? ' paused' : ''), 'data-rem':t.id}, status+' · '+mmss(remMs(t))+' left')
-                 : h('span',{class:x.late?'late':''}, clock(x.start)+' – '+clock(x.end)+(x.late ? ' · past '+clock(t.due || splitTs()) : ''))),
-          reason ? h('div',{class:'why'}, reason) : null),
-        h('div',{class:'ops'},
-          live ? (t.pausedAt ? h('button',{class: first ? 'primary sm' : 'btn', type:'button', title:'Pick this task back up', onclick:()=>startTask(t.id)}, 'Resume')
-                             : h('span',{class:'livetag now'}, 'Running'))
-               : h('button',{class: first ? 'primary sm' : 'btn', type:'button', title: act ? 'Start this one. The running task pauses.' : 'Start the timer', onclick:()=>startTask(t.id)}, 'Start'),
-          h('button',{class:'x', type:'button', 'aria-label':'Delete task', title:'Delete', onclick:()=>remove(t.id)}, icon('x'))));
+          h('div',{class:'meta'}, h('span',{class:'n'}, '#'+t.n), when ? h('span',{class:x.late?'late':''}, when) : null, t.flow ? h('span',{}, 'flow') : null)),
+        live && !t.pausedAt ? h('span',{class:'start going'}, 'running')
+          : h('button',{class:'start', type:'button', title: live ? 'Pick this task back up' : (active() ? 'Start this one. The running task pauses.' : 'Start the timer'), onclick:()=>startTask(t.id)}, live ? 'resume' : 'start'));
     }));
   }
 
@@ -966,9 +979,11 @@ function render(){
     const took = Math.max(1, Math.round((t.spentMs||0)/60000));
     return h('li',{class:'task dn'},
       h('div',{class:'rank'}, icon('check')),
-      h('div',{}, h('div',{class:'tt'}, t.title),
-        h('div',{class:'meta'}, h('span',{class:'n'},'#'+t.n), h('span',{}, 'est '+fmtMin(t.est)+' · took '+fmtMin(took)+(t.flow ? ' · flow' : '')+(took<t.est ? ' · '+fmtMin(t.est-took)+' early' : (took>t.est ? ' · '+fmtMin(took-t.est)+' over' : ''))))),
-      h('div',{class:'ops'}, h('button',{class:'x', type:'button', 'aria-label':'Delete task', onclick:()=>remove(t.id)}, icon('x'))));
+      h('div',{class:'tc'},
+        h('div',{class:'tags'}, h('span',{class:'tag'}, t.est+' min est'), h('span',{class:'tag'}, 'took '+took+' min'+(t.flow ? ' · flow' : '')),
+          h('button',{class:'x', type:'button', 'aria-label':'Delete task', onclick:()=>remove(t.id)}, icon('x'))),
+        h('div',{class:'tt'}, t.title),
+        h('div',{class:'meta'}, h('span',{class:'n'}, '#'+t.n))));
   }));
   tick();
 }
