@@ -307,7 +307,7 @@ body.floatmode .modal{display:none}
             <div class="tags c-tags">
               <div class="step" role="group" aria-label="Estimate in minutes">
                 <button type="button" id="est-minus" aria-label="5 minutes less"><span class="i"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span></button>
-                <div class="step-v"><input id="f-est" type="number" min="5" max="720" step="5" value="30" inputmode="numeric" aria-label="Estimate in minutes"><span class="unit">min</span></div>
+                <div class="step-v"><input id="f-est" type="number" min="5" max="720" step="5" value="5" inputmode="numeric" aria-label="Estimate in minutes"><span class="unit">min</span></div>
                 <button type="button" id="est-plus" aria-label="5 minutes more"><span class="i"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
               </div>
               <span class="tag hot dueHint" id="dueHint"></span>
@@ -1065,7 +1065,7 @@ $('addForm').addEventListener('submit', ev => {
   const t = title.value.trim(), m = clampEst(est.value);
   if(!t || !(m>0)) return;
   addTask(t, m, halfBox.checked ? 'second' : 'first');
-  title.value = ''; validate(); syncHalf(); title.focus();
+  title.value = ''; est.value = 5; validate(); syncHalf(); title.focus();
 });
 $('gChips').replaceChildren(...['17:00','17:30','18:00','18:30','19:00'].map(t => h('button',{class:'chip', type:'button', onclick:()=>{ $('g-time').value = t; }}, clock(hhmmToTs(t)))));
 $('goalForm').addEventListener('submit', ev => { ev.preventDefault(); const v = $('g-time').value; if(v) saveGoal(v); });
