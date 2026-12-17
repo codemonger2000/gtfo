@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTFO: close tasks early and leave</title>
+<meta name="claude:search" content="GTFO, a simple daily task planner built to close tasks early and leave.  You add each task with a time estimate and whether it is due in the first or second half of the day, and it ranks what to do first. A ring-dial countdown timer, styled like a kitchen timer, shows the task number and time left, sounds an alarm when time is up, and only then allows a 10 minute extension. Warm paper and ink look with a day timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f4ee; --card:#fdfbf7; --raised:#efe9df; --line:rgba(31,27,22,.1);
+  --ink:#1f1b16; --ink2:#5e554a; --ink3:#7b7266;
+  --accent:#ff6a1a; --on-accent:#1f1b16; --accent-ink:#c2410c; --alarm:#d3243b; --on-alarm:#fff; --on-ink:#f7f4ee;
+  --sans:Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#161513; --card:#1c1a18; --raised:#262421; --line:rgba(239,233,222,.1);
+    --ink:#efe9de; --ink2:#aaa398; --ink3:#8a847a; --accent:#ff8a4c; --on-accent:#1c1a18; --accent-ink:#ff8a4c; --alarm:#ff5c70; --on-alarm:#1c1a18; --on-ink:#161513; }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/20px var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.i{display:inline-flex;width:16px;height:16px}
+.i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+.shell{max-width:1120px;margin:0 auto;padding:40px 32px 120px;display:grid;grid-template-columns:minmax(0,1fr) 360px;column-gap:48px}
+header.top{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:16px 24px;margin-bottom:40px}
+.dow{font:500 24px/28px var(--sans);letter-spacing:-.01em}
+.date{font:400 24px/28px var(--sans);color:var(--ink3);letter-spacing:-.01em}
+.clock{display:flex;align-items:baseline;gap:0;justify-self:center}
+.clock .mono{font:400 80px/80px var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.clock #clockS{color:var(--accent)}
+.clock span+span:not(.mono){font:500 14px/16px var(--mono);color:var(--ink3);margin-left:8px}
+.stats{font:400 13px/20px var(--mono);color:var(--ink3);text-align:right;font-variant-numeric:tabular-nums;justify-self:end}
+.stats b{color:var(--ink);font-weight:500}
+.dayline{grid-column:1/-1;position:relative;height:68px;margin-top:16px}
+.dayline>*{position:absolute}
+.d-track{left:0;right:0;top:24px;height:8px;border-radius:4px;background:var(--raised)}
+.d-elapsed{left:0;top:24px;height:8px;border-radius:4px 0 0 4px;background:var(--accent)}
+.d-done,.d-run{top:24px;height:8px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 3px);opacity:.55}
+.d-tick{top:34px;width:1px;height:4px;background:var(--ink3);opacity:.6}
+.d-hr{top:0;transform:translateX(-50%);font:400 11px/16px var(--mono);color:var(--ink3);white-space:nowrap}
+.d-blk{top:44px;height:24px;min-width:0;display:flex;align-items:center;padding-left:8px;border-radius:6px;font:500 11px/16px var(--mono);overflow:hidden;white-space:nowrap}
+.d-blk.first{background:var(--ink);color:var(--on-ink)}
+.d-blk.second{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.d-blk.run{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.d-blk.late{background:var(--alarm);color:var(--on-alarm)}
+.d-cut{top:16px;height:52px;width:0;border-left:1.5px dashed var(--accent)}
+.d-cutl{top:0;transform:translateX(-50%);font:500 11px/16px var(--mono);color:var(--accent-ink);white-space:nowrap}
+.d-now{top:0;width:0;height:40px;z-index:2}
+.d-now::before{content:"";position:absolute;left:-1px;top:16px;width:2px;height:24px;background:var(--accent);border-radius:1px}
+.d-now span{position:absolute;left:0;top:0;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);font:500 11px/16px var(--mono);padding:0 8px;border-radius:8px}
+main{min-width:0}
+aside{min-width:0}
+.aside-in{position:sticky;top:24px;display:grid;gap:24px}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px}
+h2.sec{font:500 13px/20px var(--sans);color:var(--ink2);margin:0 0 12px}
+.sec-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.sec-row .link{font-size:13px;font-weight:400;color:var(--ink2);margin-bottom:12px}
+section{margin-bottom:40px}
+
+/* add form */
+form.add{padding:20px;display:grid;gap:16px}
+.title-in{width:100%;height:44px;border:1px solid var(--line);background:var(--raised);border-radius:10px;padding:0 16px;font-size:16px;outline:none;transition:border-color .15s var(--ease)}
+.title-in::placeholder{color:var(--ink3)}
+.title-in:focus{border-color:var(--ink)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.cap{width:72px;font-size:13px;color:var(--ink2)}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{height:32px;padding:0 12px;border:1px solid var(--line);background:transparent;border-radius:8px;font:400 12px/16px var(--mono);color:var(--ink2);transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
+.chip:hover{border-color:var(--ink);color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.step{display:inline-flex;align-items:center;height:44px;border:1px solid var(--line);background:var(--raised);border-radius:10px;overflow:hidden}
+.step button{width:44px;height:100%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink);transition:background-color .15s var(--ease)}
+.step button:hover{background:var(--card)}
+.step button:active{background:var(--line)}
+.step-v{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:112px;height:100%;padding:0 8px;border-left:1px solid var(--line);border-right:1px solid var(--line);align-items:center}
+.step-v input{width:48px;border:0;background:transparent;outline:none;text-align:right;font:500 16px/20px var(--mono);-moz-appearance:textfield;appearance:textfield}
+.step-v input::-webkit-outer-spin-button,.step-v input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.step:focus-within{border-color:var(--ink)}
+.hint{font:400 12px/16px var(--mono);color:var(--ink3)}
+.est-in-old{width:72px;height:32px;border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:0 8px;outline:none;font:400 13px/16px var(--mono)}
+.est-in:focus{border-color:var(--ink)}
+.unit{color:var(--ink3);font:400 12px/16px var(--mono)}
+.half-sw{display:inline-flex;align-items:center;gap:12px;height:44px}
+.half-sw input{position:absolute;opacity:0;pointer-events:none}
+.hl{border:0;background:transparent;padding:0;font-weight:500;color:var(--ink);transition:color .15s var(--ease)}
+.half-sw:has(input:checked) #hl-first,.half-sw:not(:has(input:checked)) #hl-second{color:var(--ink3);font-weight:400}
+.hl:disabled{cursor:not-allowed}
+.track{position:relative;width:48px;height:28px;border-radius:14px;background:var(--accent);cursor:pointer;transition:background-color .2s var(--ease)}
+.track::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 1px 2px rgba(31,27,22,.3);transition:transform .2s var(--ease)}
+.half-sw input:checked + .track{background:var(--ink)}
+.half-sw input:checked + .track::after{transform:translateX(20px)}
+.half-sw input:disabled + .track{cursor:not-allowed;opacity:.6}
+.half-sw input:focus-visible + .track{outline:2px solid var(--ink);outline-offset:2px}
+.seg{display:inline-flex;background:var(--raised);border-radius:10px;padding:2px;gap:2px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{height:32px;padding:0 16px;display:inline-flex;align-items:center;border-radius:8px;cursor:pointer;color:var(--ink2);transition:background-color .15s var(--ease),color .15s var(--ease)}
+.seg input:checked + label{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 1px 2px rgba(31,27,22,.08)}
+.seg input:focus-visible + label{outline:2px solid var(--ink);outline-offset:1px}
+.primary{height:40px;padding:0 20px;background:var(--ink);color:var(--on-ink);border:0;border-radius:10px;font-weight:500;transition:opacity .15s var(--ease),transform .15s var(--ease)}
+.primary:hover{opacity:.88}
+.primary:active{transform:scale(.98)}
+.primary:disabled{opacity:.3;cursor:not-allowed}
+.primary.sm{height:32px;padding:0 16px;border-radius:8px}
+.spacer{flex:1}
+
+/* banners */
+#banners{display:grid;gap:8px;margin-bottom:24px}
+#banners:empty{display:none}
+.banner{padding:4px 0 4px 16px;border-left:2px solid var(--accent);color:var(--ink2);display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.info{border-left-color:var(--ink)}
+.banner b{color:var(--ink);font-weight:500}
+.link{border:0;background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-weight:500}
+
+/* dial */
+.timer{padding:28px 24px 24px;display:grid;justify-items:center;gap:20px}
+.dial{position:relative;width:256px;height:256px}
+.dial>svg{width:256px;height:256px;display:block}
+.dial .tick{stroke:var(--ink3);stroke-width:1;opacity:.55}
+.dial .tick.m{opacity:1;stroke-width:1.5}
+.dial .track{fill:none;stroke:var(--raised);stroke-width:8}
+.dial .arc{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;stroke-dasharray:628.32;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:128px 128px}
+.timer.alarm .arc{stroke:var(--alarm)}
+.dial .tick.on{stroke:var(--accent);opacity:1;stroke-width:2}
+.timer.alarm .tick.on{stroke:var(--alarm)}
+.sec{fill:var(--accent)}
+.timer.alarm .sec{fill:var(--alarm)}
+.timer.idle .arc{stroke:var(--ink3);opacity:.4}
+.dial-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 56px;text-align:center}
+.dial-n{font:500 13px/16px var(--mono);color:var(--ink2)}
+.big{font:500 48px/48px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big.long{font-size:32px;line-height:48px;letter-spacing:-.04em}
+.timer.alarm .big{color:var(--alarm);animation:blink 1s steps(1) infinite}
+.timer.idle .big{color:var(--ink3)}
+@keyframes blink{50%{opacity:.35}}
+.pp{margin-top:8px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .15s var(--ease)}
+.pp:hover{border-color:var(--ink)}
+.pp:active{transform:scale(.94)}
+.pp .i svg{fill:currentColor;stroke:none}
+.timer.paused .arc,.timer.paused .sec{stroke:var(--ink3)}
+.timer.paused .sec{fill:var(--ink3)}
+.timer.paused .big{animation:blink 1.6s steps(1) infinite}
+.timer.paused .pp{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.dial-t{max-width:144px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2);font-size:13px;line-height:16px}
+.streak{display:flex;align-items:center;justify-content:center;gap:8px;font:500 12px/16px var(--mono);color:var(--ink3)}
+.streak .dots{display:inline-flex;gap:4px}
+.streak .dots i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink3);box-sizing:border-box}
+.streak .dots i.on{background:var(--accent);border-color:var(--accent)}
+.streak.flow{color:var(--accent-ink)}
+.tmeta{font:400 12px/16px var(--mono);color:var(--ink3);text-align:center;min-height:16px}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
+.btn{height:40px;padding:0 20px;border:1px solid var(--line);background:transparent;border-radius:10px;font-weight:500;transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .15s var(--ease)}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:disabled:hover{border-color:var(--line)}
+.btn.go{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.btn.ext{background:var(--alarm);border-color:var(--alarm);color:var(--on-alarm)}
+.sublinks{display:flex;gap:16px;justify-content:center}
+.sublinks .link{font-weight:400;color:var(--ink2);font-size:13px}
+
+/* timeline */
+.tl{padding:20px}
+.tl-track{position:relative;height:32px;display:flex;border-radius:8px;overflow:hidden;background:var(--raised)}
+.seg-b{min-width:0;display:flex;align-items:center;padding-left:8px;font:500 11px/16px var(--mono);overflow:hidden;white-space:nowrap;border-right:1px solid var(--card)}
+.seg-b.first{background:var(--ink);color:var(--on-ink)}
+.seg-b.second{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.seg-b.run{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.seg-b.late{background:var(--accent);color:var(--on-accent)}
+.cut{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1.5px dashed var(--accent)}
+.tl-top{position:relative;height:20px;margin-bottom:4px;font:400 11px/16px var(--mono);color:var(--ink3)}
+.tl-top span{position:absolute;white-space:nowrap}
+.tl-ax{display:flex;justify-content:space-between;margin-top:8px;font:400 11px/16px var(--mono);color:var(--ink3)}
+
+/* list */
+.list{margin:0;padding:0;list-style:none}
+.list.panel{overflow:hidden}
+.task{position:relative;display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px 20px;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task.live{box-shadow:inset 3px 0 0 var(--accent)}
+.livetag{font:500 12px/16px var(--mono);color:var(--accent-ink);font-variant-numeric:tabular-nums}
+.livetag.paused{color:var(--ink2)}
+.livetag.now{display:inline-flex;align-items:center;gap:8px;padding:0 8px}
+.livetag.now::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.task.first-up{background:var(--raised)}
+.grip{border:0;background:transparent;color:var(--ink3);width:20px;height:32px;margin-left:-8px;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:6px;transition:color .15s var(--ease)}
+.grip:hover,.grip:focus-visible{color:var(--ink)}
+.grip:active{cursor:grabbing}
+#queue .task{transition:transform .18s var(--ease),background-color .15s var(--ease)}
+#queue .task.drag{transition:none;z-index:5;background:var(--card);box-shadow:0 8px 24px rgba(31,27,22,.18),0 0 0 1px var(--line);border-radius:12px}
+.task.dn{grid-template-columns:28px minmax(0,1fr) auto}
+.rank{font:400 13px/20px var(--mono);color:var(--ink3);font-variant-numeric:tabular-nums}
+.first-up .rank{color:var(--ink)}
+.tt{font-weight:500;font-size:15px;overflow-wrap:anywhere}
+.meta{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center;margin-top:4px;font:400 12px/16px var(--mono);color:var(--ink3);font-variant-numeric:tabular-nums}
+.meta .n{color:var(--ink);font-weight:500}
+.half{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-family:var(--sans);font-size:13px}
+.half::before{content:"";width:8px;height:8px;border-radius:50%;box-sizing:border-box}
+.half.first::before{background:currentColor}
+.half.second::before{border:1.5px solid currentColor}
+.late{color:var(--alarm)}
+.why{margin-top:8px;font-size:13px;color:var(--ink2)}
+.ops{display:flex;gap:8px;align-items:center}
+.x{border:0;background:transparent;color:var(--ink3);width:32px;height:32px;border-radius:8px;display:grid;place-items:center;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.x:hover{color:var(--alarm);background:var(--raised)}
+.first-up .x:hover{background:var(--card)}
+.empty{color:var(--ink3);padding:32px 20px;text-align:center}
+details.done{margin-bottom:0}
+details.done summary{cursor:pointer;color:var(--ink2);font-weight:500;font-size:13px;margin:0 0 12px;list-style:none}
+details.done summary::-webkit-details-marker{display:none}
+details.done summary::after{content:" +";color:var(--ink3)}
+details.done[open] summary::after{content:" −"}
+.dn .tt{color:var(--ink2);font-weight:400}
+.dn .rank{color:var(--ink3)}
+.foot{margin-top:48px;color:var(--ink3);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.foot select{height:32px;border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:0 8px;font:400 12px/16px var(--mono)}
+.sync{font:400 12px/16px var(--mono)}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(31,27,22,.5)}
+body.floatmode .modal{display:none}
+.gcard{width:100%;max-width:400px;padding:32px;display:grid;gap:16px;box-shadow:0 16px 48px rgba(31,27,22,.25)}
+.gcard h2{margin:0;font:400 28px/32px var(--sans);letter-spacing:-.02em}
+.gcard p{margin:0;color:var(--ink2)}
+.gtime{font:400 40px/48px var(--mono);height:72px;text-align:center;letter-spacing:-.02em}
+.gact{margin-top:8px;justify-content:space-between}
+.goalbtn{border:0;background:transparent;padding:0;font:inherit;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease)}
+.goalbtn:hover{text-decoration-color:var(--ink)}
+.goalbtn.over{color:var(--alarm)}
+.d-goal{top:16px;height:52px;width:0;border-left:2px solid var(--ink)}
+.d-goall{top:0;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);font:500 11px/16px var(--mono);padding:0 8px;border-radius:8px;white-space:nowrap}
+
+@media(max-width:900px){
+  header.top{grid-template-columns:1fr auto}.clock{grid-column:1/-1;grid-row:2;justify-self:start}.clock .mono{font-size:56px;line-height:56px}.stats{grid-row:1;grid-column:2}
+  .shell{grid-template-columns:1fr;padding:24px 20px 120px}
+  aside{order:-1;margin-bottom:32px}
+  .aside-in{position:static}
+  h1{font-size:36px;line-height:36px}
+}
+@media(max-width:520px){.task{grid-template-columns:20px 24px minmax(0,1fr);gap:8px;padding:16px}.ops{grid-column:3}.dn{grid-template-columns:24px minmax(0,1fr) auto!important}.cap{width:100%}}
+</style>
+</head>
+<body>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","notifications"]}</script>
+
+<div class="shell" id="app">
+  <header class="top">
+    <div class="head-l">
+      <div class="dow" id="dow"></div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="clock" aria-label="Current time"><span class="mono" id="clockT">--:--</span><span class="mono" id="clockS">:00</span><span id="clockP"></span></div>
+    <div class="stats" id="stats"></div>
+    <div class="dayline" id="dayline" aria-label="Progress through the day"></div>
+  </header>
+
+  <main>
+    <div id="banners"></div>
+
+    <section>
+      <h2 class="sec">New task</h2>
+      <form class="panel add" id="addForm" autocomplete="off">
+        <input class="title-in" id="f-title" placeholder="Task" maxlength="140" aria-label="Task">
+        <div class="row">
+          <span class="cap">Estimate</span>
+          <div class="step" role="group" aria-label="Estimate in minutes">
+            <button type="button" id="est-minus" aria-label="5 minutes less"><span class="i"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span></button>
+            <div class="step-v"><input id="f-est" type="number" min="5" max="720" step="5" value="30" inputmode="numeric" aria-label="Estimate in minutes"><span class="unit">min</span></div>
+            <button type="button" id="est-plus" aria-label="5 minutes more"><span class="i"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+          </div>
+          <span class="hint" id="estHint"></span>
+        </div>
+        <div class="row">
+          <span class="cap">Due in the</span>
+          <div class="half-sw">
+            <button type="button" class="hl" id="hl-first">First half</button>
+            <input type="checkbox" id="half-second" role="switch" aria-label="Second half">
+            <label for="half-second" class="track"></label>
+            <button type="button" class="hl" id="hl-second">Second half</button>
+          </div>
+          <span class="hint" id="halfHint"></span>
+          <span class="spacer"></span>
+          <button class="primary" id="addBtn" type="submit" disabled>Add task</button>
+        </div>
+      </form>
+    </section>
+
+        <section>
+      <div class="sec-row"><h2 class="sec" id="queueHead">Order for today</h2><button class="link hide" id="resetOrder" type="button">Reset to suggested</button></div>
+      <ul class="list panel" id="queue"></ul>
+    </section>
+
+    <details class="done" id="doneBox">
+      <summary id="doneSum">Done</summary>
+      <ul class="list panel" id="doneList"></ul>
+    </details>
+
+    <div class="foot">
+      <span>First half ends at
+        <select id="split" aria-label="First half ends at"></select>
+      </span>
+      <span class="sync" id="sync"></span>
+      <span class="sync">GTFO</span>
+    </div>
+  </main>
+
+  <aside>
+    <div class="aside-in" id="nowSlot"></div>
+  </aside>
+</div>
+
+<div class="modal hide" id="goalModal" role="dialog" aria-modal="true" aria-labelledby="goalTitle">
+  <form class="panel gcard" id="goalForm" autocomplete="off">
+    <h2 id="goalTitle">When do you want to GTFO today?</h2>
+    <p>Pick the time you are walking out of the office. Your day gets planned against it.</p>
+    <input class="title-in gtime" id="g-time" type="time" required value="18:00" aria-label="Out time">
+    <div class="chips" id="gChips"></div>
+    <div class="row gact">
+      <button class="primary" type="submit">Set goal</button>
+      <button class="link" type="button" id="goalSkip">Not now</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+};
+function mk(doc){
+  return function h(tag, attrs, ...kids){
+    const e = doc.createElement(tag);
+    for(const [k,v] of Object.entries(attrs||{})){
+      if(k==='class') e.className = v;
+      else if(k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if(v!==false && v!=null) e.setAttribute(k, v);
+    }
+    for(const c of kids.flat()) if(c!=null && c!==false) e.append(c.nodeType ? c : doc.createTextNode(String(c)));
+    return e;
+  };
+}
+const h = mk(document);
+const NS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs){ const e = document.createElementNS(NS, tag); for(const [k,v] of Object.entries(attrs||{})) e.setAttribute(k, v); return e; }
+const ICONS = {
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+  play:'<path d="M8 5.5v13a.5.5 0 0 0 .77.42l10-6.5a.5.5 0 0 0 0-.84l-10-6.5A.5.5 0 0 0 8 5.5z"/>',
+  grip:'<path d="M9 5.5v.01M15 5.5v.01M9 12v.01M15 12v.01M9 18.5v.01M15 18.5v.01" stroke-width="2.4"/>',
+  pop:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'
+};
+function icon(name){ const s = h('span',{class:'i','aria-hidden':'true'}); s.innerHTML = '<svg viewBox="0 0 24 24">'+ICONS[name]+'</svg>'; return s; }
+const pad = n => String(n).padStart(2,'0');
+const dayKey = (d=new Date()) => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fmtMin = m => { m=Math.round(m); const hr=Math.floor(m/60), mm=m%60; return hr ? (mm? hr+'h '+mm+'m' : hr+'h') : mm+'m'; };
+const clock = ts => new Date(ts).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+function mmss(ms){
+  const s = Math.max(0, Math.ceil(ms/1000)), hr = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return hr ? hr+':'+pad(m)+':'+pad(x) : pad(m)+':'+pad(x);
+}
+function overTime(ms){ const s = Math.floor(-ms/1000); return '+'+pad(Math.floor(s/60))+':'+pad(s%60); }
+const uid = () => 't_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+/* ---------- state ---------- */
+let T = {};
+let splitHour = LS.get('dt.split', 13);
+let backend = null;
+let dbReady = false;
+
+/* The goal: the time you want to walk out of the office, asked once per day. */
+let goal = LS.get('dt.goal', null); if(goal && goal.day!==dayKey()) goal = null;
+let goalReady = false;
+const hhmmToTs = hm => { const [hh,mm] = String(hm||'').split(':').map(Number); if(isNaN(hh)||isNaN(mm)) return null; const d = new Date(); d.setHours(hh,mm,0,0); return d.getTime(); };
+const goalTs = () => goal ? hhmmToTs(goal.time) : null;
+function saveGoal(time){
+  goal = {id:'goal', kind:'goal', day:dayKey(), time};
+  LS.set('dt.lastGoal', time);
+  if(backend) backend.save(goal).catch(()=>{}); else LS.set('dt.goal', goal);
+  closeGoal(); render();
+}
+function openGoal(){
+  const g = $('g-time'); g.value = (goal && goal.time) || LS.get('dt.lastGoal','18:00');
+  $('goalSkip').classList.toggle('hide', false);
+  $('goalModal').classList.remove('hide');
+  setTimeout(() => g.focus(), 30);
+}
+function closeGoal(){ $('goalModal').classList.add('hide'); }
+function maybePrompt(){ if(goalReady) return; goalReady = true; if(!goal && !isFloat()) openGoal(); }
+function dropBank(){
+  const fix = all().filter(t => t.bank > 0);
+  if(fix.length) saveMany(fix.map(t => { const c = {...t, deadlineAt:t.deadlineAt - t.bank}; delete c.bank; return c; }));
+}
+function loadLocal(){ T = LS.get('dt.tasks.v1', {}) || {}; }
+function persistLocal(){ LS.set('dt.tasks.v1', T); }
+
+function save(t){
+  T[t.id] = t;
+  if(backend) backend.save(t).catch(e => setSync('Could not save: '+(e.message||e)));
+  else persistLocal();
+  render();
+}
+function saveMany(list){
+  list.forEach(t => { T[t.id] = t; if(backend) backend.save(t).catch(e => setSync('Could not save: '+(e.message||e))); });
+  if(!backend) persistLocal();
+  render();
+}
+function setOrder(ids){
+  const batch = ids.map((id,i) => ({...T[id], pos:i}));
+  const act = active();
+  if(act && ids[0] !== act.id){ batch.find(x => x.id===act.id).pausedAt = Date.now(); }   // something else is now first: pause the running task
+  saveMany(batch);
+}
+function resetOrder(){ saveMany(ordered().filter(t => t.pos != null).map(t => { const c = {...t}; delete c.pos; return c; })); }
+function remove(id){
+  delete T[id];
+  if(backend) backend.remove(id).catch(()=>{});
+  else persistLocal();
+  render();
+}
+
+/* ---------- derived ---------- */
+const all = () => Object.values(T);
+/* Several tasks can be started at once: one is active, the rest are paused until you get back to them. */
+const startedAll = () => all().filter(t => t.status==='running');
+const active = () => startedAll().find(t => !t.pausedAt) || null;
+const running = () => active() || startedAll().sort((a,b) => b.pausedAt - a.pausedAt)[0] || null;
+const remMs = t => t.pausedAt ? t.deadlineAt - t.pausedAt : t.deadlineAt - Date.now();
+/* A paused task's deadline slides forward while it is paused, so the time left stays frozen. */
+const effDeadline = t => t.pausedAt ? t.deadlineAt + (Date.now() - t.pausedAt) : t.deadlineAt;
+const todayTasks = () => all().filter(t => t.day===dayKey());
+function splitTs(){ const d = new Date(); d.setHours(splitHour,0,0,0); return d.getTime(); }
+
+/* Priority: first-half before second-half; inside a half, shortest first. */
+const cmpAuto = (a,b) => (a.half==='first' ? 0 : 1) - (b.half==='first' ? 0 : 1) || a.est - b.est || a.n - b.n;
+const inList = t => t.status==='running' || (t.day===dayKey() && t.status==='todo');
+const autoOrdered = () => all().filter(inList).sort(cmpAuto);
+/* Suggested order unless you've dragged things around: then your order wins (pos). */
+function ordered(){
+  const list = all().filter(inList);
+  const manual = list.some(t => t.pos != null);
+  return list.sort((a,b) => manual ? ((a.pos ?? 1e9) - (b.pos ?? 1e9) || cmpAuto(a,b)) : cmpAuto(a,b));
+}
+const queue = () => ordered().filter(t => t.status==='todo');
+const isCustom = () => ordered().map(t => t.id).join() !== autoOrdered().map(t => t.id).join();
+/* One pass down the list: started tasks use the time they have left, new ones their estimate. */
+function planAll(){
+  const cut = splitTs(); let cursor = Date.now();
+  return ordered().map(t => {
+    const start = cursor;
+    if(t.status==='running'){ cursor += Math.max(0, remMs(t)); return {t, start, end:cursor, kind:'run'}; }
+    cursor += t.est*60000;
+    return {t, start, end:cursor, kind:'todo', late: t.half==='first' && cursor > cut};
+  });
+}
+const plan = () => planAll().filter(x => x.kind==='todo');
+
+/* ---------- audio / alarm ---------- */
+let actx = null, alarmTimer = null, alarmOn = false;
+function unlockAudio(){
+  try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch{}
+}
+function beepOnce(){
+  if(!actx) return;
+  const t0 = actx.currentTime;
+  [0,.22,.44].forEach(off => {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, t0+off);
+    g.gain.exponentialRampToValueAtTime(0.22, t0+off+.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+off+.16);
+    o.connect(g).connect(actx.destination); o.start(t0+off); o.stop(t0+off+.18);
+  });
+}
+function setAlarm(on, t){
+  if(on === alarmOn) return;
+  alarmOn = on;
+  if(on){
+    beepOnce(); alarmTimer = setInterval(beepOnce, 1300);
+    notify(`Task ${t.n} is out of time. Finish it, or take 10 more minutes.`);
+  } else { clearInterval(alarmTimer); alarmTimer = null; }
+}
+
+/* ---------- desktop app (floating corner window) ---------- */
+let desktop = null;
+function notify(body){
+  (async () => { try{
+    if(desktop?.notification && await desktop.permissions.state('notifications')==='granted') await desktop.notification.show({body});
+  }catch{} })();
+}
+const FULL_OPTS  = {frame:true,  alwaysOnTop:false, resizable:true, width:1120, height:800, minWidth:420, minHeight:520};
+const FLOAT_OPTS = {frame:false, alwaysOnTop:true,  resizable:false, hasShadow:true, dragHeight:0, width:268, height:144, minWidth:200, minHeight:100, maxWidth:420, maxHeight:300};
+async function setWindowMode(mode){
+  if(!desktop?.window) return false;
+  try{
+    if(mode==='float' && await desktop.permissions.state('overlay')==='prompt') await desktop.permissions.request(['overlay']);
+    if(mode==='float' && await desktop.permissions.state('overlay')!=='granted') return false;
+    LS.set('dt.mode', mode);
+    const r = await desktop.window.setOptions(mode==='float' ? FLOAT_OPTS : FULL_OPTS);
+    if(!r.reloading){
+      await desktop.window.place(mode==='float' ? {anchor:'bottom_right', margin:20, width:FLOAT_OPTS.width, height:FLOAT_OPTS.height}
+                                                : {anchor:'center', width:FULL_OPTS.width, height:FULL_OPTS.height});
+      if(mode==='float') desktop.window.setVisibleOnAllWorkspaces?.(true).catch(()=>{});
+      applyMode(); render();
+    }
+    return true;
+  }catch(e){ LS.set('dt.mode','full'); console.warn(e); return false; }
+}
+const isFloat = () => !!desktop?.window && LS.get('dt.mode','full')==='float' && !!running();
+function applyMode(){ document.body.classList.toggle('floatmode', isFloat()); }
+
+/* ---------- floating widget (page corner, PiP window, desktop float) ---------- */
+const WIDGET_CSS = `
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#1f1b16;font:400 14px/16px Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f7f4ee;-webkit-font-smoothing:antialiased}
+.widget{--wbg:#1f1b16;background:var(--wbg);color:#f7f4ee;border-radius:16px;padding:12px 16px 16px;display:grid;gap:8px;width:268px;box-shadow:0 8px 24px rgba(31,27,22,.28);border:1px solid rgba(247,244,238,.12);-webkit-app-region:drag;user-select:none}
+.widget.fill{width:100%;height:100%;border-radius:0;border:0;box-shadow:none;align-content:center}
+.widget.pagew{position:fixed;right:24px;bottom:24px;z-index:50}
+.w-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.w-num{font:500 13px/16px "Geist Mono",ui-monospace,Menlo,Consolas,monospace;color:#c9c1b3}
+.w-time{font:500 36px/36px "Geist Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.w-title{font-size:13px;line-height:16px;color:#c9c1b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-bar{height:3px;background:rgba(247,244,238,.16);border-radius:2px;overflow:hidden}
+.w-bar i{display:block;height:100%;width:100%;background:#ff7a1a;transform-origin:left;border-radius:2px}
+.w-actions{display:flex;gap:8px;-webkit-app-region:no-drag}
+.w-btn{flex:1;height:32px;border:0;border-radius:8px;padding:0 8px;font:500 13px/16px inherit;font-family:inherit;cursor:pointer;background:#f7f4ee;color:#1f1b16}
+.w-btn.ext{background:#fff;color:#d3243b;display:none}
+.widget.paused .w-time{opacity:.5}
+.widget.paused .w-bar i{background:#c9c1b3}
+.widget.alarm{--wbg:#d3243b;border-color:rgba(255,255,255,.3)}
+.widget.alarm .w-num,.widget.alarm .w-title{color:#ffe3dd}
+.widget.alarm .w-time{animation:wb 1s steps(1) infinite}
+.widget.alarm .w-bar i{background:#fff}
+.widget.alarm .w-btn.ext{display:block}
+.widget.alarm .w-btn.done{background:#1f1b16;color:#f7f4ee}
+@keyframes wb{50%{opacity:.4}}
+`;
+const widgets = [];
+function makeWidget(doc, cls){
+  const h = mk(doc);
+  const num = h('div',{class:'w-num'}), time = h('div',{class:'w-time'}), ttl = h('div',{class:'w-title'});
+  const bar = h('i',{});
+  const ext = h('button',{class:'w-btn ext', onclick:extend}, '+10 min');
+  const done = h('button',{class:'w-btn done', onclick:finish}, 'Done');
+  const root = h('div',{class:'widget '+(cls||'')}, h('div',{class:'w-top'}, num, time), ttl, h('div',{class:'w-bar'}, bar), h('div',{class:'w-actions'}, ext, done));
+  const w = {doc, root, update(v){
+    num.textContent = '#'+v.n+(v.flow ? ' · flow' : ''); time.textContent = v.text; time.style.fontSize = v.text.length>5 ? '28px' : '';
+    ttl.textContent = v.alarm ? 'Time is up. Finish it or take 10 more' : (v.paused ? 'Paused · ' : '') + v.title;
+    bar.style.transform = 'scaleX('+(v.alarm ? 1 : v.frac).toFixed(4)+')';
+    root.classList.toggle('alarm', v.alarm); root.classList.toggle('paused', !!v.paused);
+  }};
+  widgets.push(w);
+  return w;
+}
+let pageWidget = null, pipWin = null, pipWidget = null, floatWidget = null;
+
+function ensureWidgets(){
+  const run = running();
+  const wantPage = !!run && !pipWin && !isFloat();
+  if(wantPage && !pageWidget){ pageWidget = makeWidget(document,'pagew'); document.body.append(pageWidget.root); }
+  if(!wantPage && pageWidget){ pageWidget.root.remove(); widgets.splice(widgets.indexOf(pageWidget),1); pageWidget = null; }
+  const wantFloat = isFloat();
+  if(wantFloat && !floatWidget){
+    floatWidget = makeWidget(document,'fill'); floatWidget.root.id = 'floatRoot'; document.body.append(floatWidget.root);
+  }
+  if(!wantFloat && floatWidget){ floatWidget.root.remove(); widgets.splice(widgets.indexOf(floatWidget),1); floatWidget = null; }
+}
+async function openPip(){
+  if(pipWin || !('documentPictureInPicture' in window)) return false;
+  try{
+    pipWin = await documentPictureInPicture.requestWindow({width:292, height:164});
+    const s = pipWin.document.createElement('style'); s.textContent = WIDGET_CSS; pipWin.document.head.append(s);
+    pipWidget = makeWidget(pipWin.document,'fill'); pipWin.document.body.append(pipWidget.root);
+    pipWin.addEventListener('pagehide', () => {
+      widgets.splice(widgets.indexOf(pipWidget),1); pipWin = null; pipWidget = null; ensureWidgets(); render();
+    });
+    ensureWidgets(); render(); return true;
+  }catch(e){ pipWin = null; return false; }
+}
+function closePip(){ try{ pipWin?.close(); }catch{} }
+
+/* ---------- actions ---------- */
+async function startTask(id){
+  const t = T[id]; if(!t) return;
+  unlockAudio();
+  const now = Date.now(), batch = [];
+  const cur = active();
+  if(cur && cur.id!==id) batch.push({...cur, pausedAt:now});          // starting something else pauses the current task
+  if(t.status==='running'){
+    if(t.pausedAt){                                                     // back to a paused task: pick up where it stopped
+      const d = now - t.pausedAt;
+      batch.push({...t, pausedAt:null, startedAt:t.startedAt + d, winStart:(t.winStart||t.startedAt) + d, deadlineAt:t.deadlineAt + d});
+    }
+  } else batch.push({...t, status:'running', startedAt:now, winStart:now, deadlineAt:now + t.est*60000, ext:0});
+  if(batch.length) saveMany(batch);
+  if(desktop?.window){ if(LS.get('dt.mode','full')!=='float') await setWindowMode('float'); }
+  else if(!pipWin) await openPip();
+}
+/* Flow: finish 3 tasks in a row before their timers go off and the clock runs itself.
+   The next task starts automatically with its own estimate. No time is carried over. */
+function streak(){
+  const d = todayTasks().filter(t => t.status==='done' && t.doneAt).sort((a,b) => b.doneAt - a.doneAt);
+  let n = 0; for(const t of d){ if(t.early===true) n++; else break; }
+  return n;
+}
+function finish(){
+  const t = running(); if(!t) return;
+  const now = Date.now();
+  const early = now < effDeadline(t) && !t.ext;       // beat the clock and never needed the extra 10
+  save({...t, status:'done', doneAt:now, spentMs:now - t.startedAt - (t.pausedAt ? now - t.pausedAt : 0), early, pausedAt:null});
+  setAlarm(false);
+  const next = queue()[0];
+  if(early && streak() >= 3 && next){
+    save({...next, status:'running', startedAt:now, winStart:now, deadlineAt:now + next.est*60000, ext:0, flow:true});
+    return;
+  }
+  if(!running()){
+    closePip();
+    if(LS.get('dt.mode','full')==='float'){ LS.set('dt.mode','full'); setWindowMode('full'); }
+  }
+}
+function togglePause(){
+  const t = running(); if(!t) return;
+  const now = Date.now();
+  if(t.pausedAt){
+    const d = now - t.pausedAt;                       // shift everything by the pause so no time is gained or lost
+    save({...t, pausedAt:null, startedAt:t.startedAt + d, winStart:(t.winStart||t.startedAt) + d, deadlineAt:t.deadlineAt + d});
+  } else if(now < t.deadlineAt){                      // no pausing once the alarm is sounding
+    save({...t, pausedAt:now});
+  }
+}
+function extend(){
+  const t = running();
+  if(!t || Date.now() < t.deadlineAt) return;     // only while the alarm is sounding
+  const now = Date.now();
+  save({...t, deadlineAt:now + 10*60000, winStart:now, ext:(t.ext||0)+1});
+  setAlarm(false);
+}
+function undoStart(){
+  const t = running(); if(!t || t.flow || Date.now()-t.startedAt > 60000) return;
+  save({...t, status:'todo', startedAt:null, winStart:null, deadlineAt:null, ext:0, pausedAt:null});
+  setAlarm(false); closePip();
+  if(LS.get('dt.mode','full')==='float'){ LS.set('dt.mode','full'); setWindowMode('full'); }
+}
+function addTask(title, est, half){
+  const n = Math.max(0, ...todayTasks().map(t => t.n)) + 1;
+  const nt = {id:uid(), n, title, est, half, day:dayKey(), status:'todo', createdAt:Date.now()};
+  const cur = ordered();
+  if(cur.some(t => t.pos != null)){                 // keep your custom order, slot the new task in by priority
+    let at = cur.findIndex(t => cmpAuto(nt, t) < 0); if(at < 0) at = cur.length;
+    const ids = cur.map(t => t.id); ids.splice(at, 0, nt.id);
+    T[nt.id] = nt;
+    saveMany(ids.map((id,i) => ({...T[id], pos:i})));
+  } else save(nt);
+}
+function carryOver(){
+  const today = dayKey();
+  let n = Math.max(0, ...todayTasks().map(t => t.n));
+  all().filter(t => t.day!==today && t.status==='todo').sort((a,b)=>a.n-b.n).forEach(t => save({...t, day:today, n:++n}));
+}
+
+/* ---------- flow streak ---------- */
+function streakRow(inFlow){
+  const n = streak(), on = Math.min(3, n);
+  return h('div',{class:'streak'+(inFlow ? ' flow' : '')},
+    h('span',{class:'dots', 'aria-hidden':'true'}, [0,1,2].map(i => h('i',{class: i<on ? 'on' : ''}))),
+    h('span',{}, inFlow ? 'In flow' + (n>3 ? ' · '+n+' in a row' : '') : (n>=3 ? 'Flow' : 'Flow '+n+'/3')));
+}
+
+/* ---------- dial ---------- */
+const C = 2*Math.PI*100;
+let lastSec = -1;
+function buildDial(run, next){
+  const svg = sv('svg',{viewBox:'0 0 256 256','aria-hidden':'true'});
+  for(let i=0;i<60;i++){
+    const a = i*6*Math.PI/180, major = i%5===0, r1 = major ? 112 : 117, r2 = 123;
+    svg.append(sv('line',{class:'tick'+(major?' m':''), x1:128+Math.sin(a)*r1, y1:128-Math.cos(a)*r1, x2:128+Math.sin(a)*r2, y2:128-Math.cos(a)*r2}));
+  }
+  svg.append(sv('circle',{class:'track', cx:128, cy:128, r:100}));
+  svg.append(sv('circle',{class:'arc', id:'dialArc', cx:128, cy:128, r:100}));
+  if(run){ const g = sv('g',{id:'secHand', style:'transform-origin:128px 128px'}); g.append(sv('circle',{class:'sec', cx:128, cy:11, r:5})); svg.append(g); }
+  lastSec = -1;
+  const t = run || next;
+  return h('div',{class:'dial'}, svg,
+    h('div',{class:'dial-c'},
+      h('div',{class:'dial-n'}, t ? '#'+t.n+(run && run.flow ? ' · flow' : '') : 'No task'),
+      h('div',{class:'big'+(!run && next && next.est>=60 ? ' long' : ''), id: run ? 'nowTime' : 'idleTime'}, run ? '--:--' : (next ? mmss(next.est*60000) : '00:00')),
+      h('div',{class:'dial-t'}, t ? t.title : 'Add one to begin'),
+      run ? h('button',{class:'pp', id:'ppBtn', type:'button', 'aria-label': run.pausedAt ? 'Resume' : 'Pause', title: run.pausedAt ? 'Resume' : 'Pause', onclick:togglePause}, icon(run.pausedAt ? 'play' : 'pause')) : null));
+}
+
+/* ---------- rendering ---------- */
+function clockParts(d){
+  const p = new Intl.DateTimeFormat([], {hour:'numeric', minute:'2-digit'}).formatToParts(d);
+  const g = t => (p.find(x => x.type===t)||{}).value || '';
+  return {t: g('hour')+':'+g('minute'), s: ':'+String(d.getSeconds()).padStart(2,'0'), p: g('dayPeriod')};
+}
+function dayRange(){
+  const n = new Date(), a = new Date(n), b = new Date(n);
+  a.setHours(Math.min(8, n.getHours()),0,0,0);
+  b.setHours(Math.min(24, Math.max(20, n.getHours()+2)),0,0,0);
+  const g = goalTs(), midnight = new Date(n).setHours(24,0,0,0);
+  let end = b.getTime();
+  if(g && g > end - 1800000) end = Math.min(midnight, Math.ceil(g/3600000)*3600000 + 3600000);
+  return [a.getTime(), end];
+}
+function renderDay(){
+  if(isFloat()) return;
+  const [a,b] = dayRange(), span = b-a, now = Date.now(), cut = splitTs();
+  const P = ts => Math.max(0, Math.min(100, (ts-a)/span*100));
+  const run = active(), pa = planAll();
+  const k = [h('div',{class:'d-track'}), h('div',{class:'d-elapsed', id:'dayElapsed', style:'width:'+P(now).toFixed(3)+'%'})];
+  todayTasks().filter(t => t.status==='done' && t.startedAt && t.doneAt).forEach(t =>
+    k.push(h('div',{class:'d-done', title:'#'+t.n+' '+t.title, style:'left:'+P(t.startedAt).toFixed(3)+'%;width:'+Math.max(.3,P(t.doneAt)-P(t.startedAt)).toFixed(3)+'%'})));
+  if(run) k.push(h('div',{class:'d-run', id:'dayRun', style:'left:'+P(run.startedAt).toFixed(3)+'%;width:'+Math.max(.3,P(now)-P(run.startedAt)).toFixed(3)+'%'}));
+  // hours
+  const nowP = P(now), cutP = (cut>a && cut<b) ? P(cut) : -99;
+  const gts = goalTs(), goalP = (gts && gts>a && gts<=b) ? P(gts) : -99;
+  for(let t = Math.ceil(a/3600000)*3600000; t<=b; t+=3600000){
+    const hrDate = new Date(t), hr = hrDate.getHours(), x = P(t);
+    k.push(h('div',{class:'d-tick', style:'left:'+x.toFixed(3)+'%'}));
+    if(hr%2===0 && Math.abs(x-nowP)>7 && Math.abs(x-cutP)>7 && Math.abs(x-goalP)>7)
+      k.push(h('div',{class:'d-hr', style:'left:'+x.toFixed(3)+'%'}, hrDate.toLocaleTimeString([], {hour:'numeric'}).replace(/\s/g,'').toLowerCase()));
+  }
+  // plan lane
+  const segs = [];
+  pa.forEach(x => segs.push({s:x.start, e:x.end, label:'#'+x.t.n, cls:(x.kind==='run' ? 'run' : (x.late?'late':x.t.half)), title:x.t.title}));
+  segs.forEach(g => { const l = P(g.s), w = P(g.e)-l; if(w>0) k.push(h('div',{class:'d-blk '+g.cls, title:g.title, style:'left:'+l.toFixed(3)+'%;width:'+w.toFixed(3)+'%'}, g.label)); });
+  if(cutP>=0){
+    k.push(h('div',{class:'d-cut', style:'left:'+cutP.toFixed(3)+'%'}));
+    k.push(h('div',{class:'d-cutl', style:'left:'+cutP.toFixed(3)+'%'}, clock(cut)));
+  }
+  if(goalP>=0){
+    k.push(h('div',{class:'d-goal', style:'left:'+goalP.toFixed(3)+'%'}));
+    k.push(h('div',{class:'d-goall', style:'left:'+goalP.toFixed(3)+'%'}, 'GTFO '+clock(gts).replace(/\s/g,'').toLowerCase()));
+  }
+  k.push(h('div',{class:'d-now', id:'dayNow', style:'left:'+nowP.toFixed(3)+'%'}, h('span',{}, 'NOW')));
+  $('dayline').replaceChildren(...k);
+}
+function updateDay(){
+  const now = Date.now(), [a,b] = dayRange(), P = ts => Math.max(0, Math.min(100, (ts-a)/(b-a)*100));
+  const e = $('dayElapsed'); if(e) e.style.width = P(now).toFixed(3)+'%';
+  const n = $('dayNow'); if(n) n.style.left = P(now).toFixed(3)+'%';
+  const r = $('dayRun'), run = running(); if(r && run){ r.style.width = Math.max(.3, P(now)-P(run.startedAt)).toFixed(3)+'%'; }
+  const c = clockParts(new Date());
+  if($('clockT').textContent !== c.t) $('clockT').textContent = c.t;
+  $('clockS').textContent = c.s;
+  $('clockP').textContent = c.p;
+}
+
+/* ---------- drag to reorder ---------- */
+let dragging = false;
+function startDrag(ev, idx){
+  if(ev.button!==undefined && ev.button!==0) return;
+  ev.preventDefault();
+  const grip = ev.currentTarget, list = $('queue'), items = [...list.children].filter(e => e.classList.contains('task'));
+  if(items.length < 2) return;
+  const ids = items.map(e => e.dataset.id), rects = items.map(e => e.getBoundingClientRect());
+  const startY = ev.clientY, hgt = rects[idx].height, li = items[idx];
+  let target = idx; dragging = true;
+  li.classList.add('drag');
+  try{ grip.setPointerCapture(ev.pointerId); }catch{}
+  const move = e => {
+    const dy = e.clientY - startY;
+    li.style.transform = 'translateY('+dy+'px)';
+    const c = rects[idx].top + hgt/2 + dy;
+    target = rects.reduce((n,r,i) => (i!==idx && r.top + r.height/2 < c) ? n+1 : n, 0);
+    items.forEach((el,i) => {
+      if(i===idx) return;
+      let sh = 0;
+      if(idx<target && i>idx && i<=target) sh = -hgt;
+      if(idx>target && i<idx && i>=target) sh = hgt;
+      el.style.transform = sh ? 'translateY('+sh+'px)' : '';
+    });
+  };
+  const end = () => {
+    grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
+    dragging = false;
+    if(target !== idx){ const out = ids.slice(); const [m] = out.splice(idx,1); out.splice(target,0,m); setOrder(out); }
+    else render();
+  };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+}
+function keyMove(ev, idx){
+  if(ev.key!=='ArrowUp' && ev.key!=='ArrowDown') return;
+  ev.preventDefault();
+  const ids = ordered().map(t => t.id), to = idx + (ev.key==='ArrowUp' ? -1 : 1);
+  if(to<0 || to>=ids.length) return;
+  const id = ids[idx]; ids.splice(idx,1); ids.splice(to,0,id);
+  setOrder(ids);
+  const g = document.querySelector('.grip[data-id="'+id+'"]'); if(g) g.focus();
+}
+$('resetOrder').addEventListener('click', resetOrder);
+
+function render(){
+  if(dragging) return;
+  applyMode();
+  ensureWidgets();
+  if(isFloat()){ tick(); return; }
+
+  const today = todayTasks(), pa = planAll(), q = pa.filter(x => x.kind==='todo'), run = running();
+  const doneT = today.filter(t => t.status==='done');
+  const planned = today.reduce((s,t) => s + t.est, 0);
+  const doneMin = doneT.reduce((s,t) => s + t.est, 0);
+
+  $('dow').textContent = new Date().toLocaleDateString([], {weekday:'long'});
+  $('date').textContent = new Date().toLocaleDateString([], {day:'numeric', month:'long'});
+  $('stats').replaceChildren(
+    h('div',{}, h('b',{}, doneT.length+' / '+today.length), ' done'),
+    h('div',{}, (() => {
+      const gt = goalTs(), end = pa.length ? pa[pa.length-1].end : null, over = !!(gt && end && end > gt + 30000);
+      return gt ? ['Out by ', h('button',{class:'goalbtn'+(over?' over':''), type:'button', title: over ? 'At this pace you are out by '+clock(end)+'. Click to change your goal.' : 'Click to change your goal', onclick:openGoal}, clock(gt))]
+                : h('button',{class:'goalbtn', type:'button', onclick:openGoal}, 'Set your out time');
+    })()));
+
+  // banners
+  const bn = [];
+  const stale = all().filter(t => t.day!==dayKey() && t.status==='todo');
+  if(stale.length) bn.push(h('div',{class:'banner info'}, h('span',{}, `${stale.length} unfinished task${stale.length>1?'s':''} from earlier days`), h('button',{class:'link', type:'button', onclick:carryOver}, 'Bring to today')));
+  const gt = goalTs();
+  if(gt && pa.length && pa[pa.length-1].end > gt + 60000){
+    const over = (pa[pa.length-1].end - gt)/60000;
+    bn.push(h('div',{class:'banner'}, h('span',{}, 'At this pace you are out by ', h('b',{}, clock(pa[pa.length-1].end)), ', ', h('b',{}, fmtMin(over)), ' after your goal of '+clock(gt)+'. Cut or shorten a task.')));
+  }
+  const firstQ = q.filter(x => x.t.half==='first');
+  if(firstQ.length){
+    const need = firstQ.reduce((s,x) => s + x.t.est, 0) + (startedAll().reduce((s,t) => s + Math.max(0, remMs(t))/60000, 0));
+    const avail = (splitTs() - Date.now())/60000;
+    if(avail <= 0) bn.push(h('div',{class:'banner'}, h('span',{}, `The first half is over and ${firstQ.length} first-half task${firstQ.length>1?'s are':' is'} still open. They stay at the top.`)));
+    else if(need > avail) bn.push(h('div',{class:'banner'}, h('span',{}, 'First-half tasks need ', h('b',{}, fmtMin(need)), ' but only ', h('b',{}, fmtMin(avail)), ` is left until ${clock(splitTs())}. Consider moving one to the second half.`)));
+  }
+  $('banners').replaceChildren(...bn);
+
+  // timer panel
+  const slot = $('nowSlot');
+  const next = q.length ? q[0].t : null;
+  if(run){
+    const canUndo = !run.flow && Date.now()-run.startedAt <= 60000;
+    const canPop = ('documentPictureInPicture' in window || desktop?.window) && !pipWin;
+    slot.replaceChildren(h('div',{class:'panel timer'+(run.pausedAt ? ' paused' : ''), id:'nowCard'},
+      buildDial(run, null),
+      h('div',{class:'tmeta'}, `${run.pausedAt ? 'Paused · ' : ''}Estimate ${fmtMin(run.est)}${run.ext ? ' · extended '+run.ext+'×' : ''}`),
+      streakRow(!!run.flow),
+      h('div',{class:'acts'},
+        h('button',{class:'btn ext hide', id:'nowExt', type:'button', onclick:extend}, '+10 min'),
+        h('button',{class:'btn go', type:'button', onclick:finish}, 'Mark done')),
+      (canPop || canUndo) ? h('div',{class:'sublinks'},
+        canPop ? h('button',{class:'link', type:'button', onclick:()=> desktop?.window ? setWindowMode('float') : openPip()}, 'Float to corner') : null,
+        canUndo ? h('button',{class:'link', type:'button', onclick:undoStart}, 'Undo start') : null) : null));
+  } else {
+    slot.replaceChildren(h('div',{class:'panel timer idle', id:'nowCard'},
+      buildDial(null, next),
+      streakRow(false),
+      h('div',{class:'tmeta'}, next ? `Next · ${fmtMin(next.est)} · ${next.half==='first' ? 'first half' : 'second half'}` : ''),
+      h('div',{class:'acts'}, h('button',{class:'primary', type:'button', disabled: next ? false : 'disabled', onclick:()=> next && startTask(next.id)}, next ? 'Start #'+next.n : 'Start'))));
+  }
+
+  renderDay();
+
+  // queue
+  const custom = isCustom();
+  $('resetOrder').classList.toggle('hide', !custom);
+  const ql = $('queue');
+  if(!pa.length){
+    ql.replaceChildren(h('li',{class:'empty'}, today.length ? 'Nothing left for today' : 'Nothing planned yet. Add a task with an estimate and a half.'));
+  } else {
+    const act = active();
+    ql.replaceChildren(...pa.map((x,i) => {
+      const t = x.t, live = x.kind==='run', first = i===0 && !act;
+      const reason = (i===0 && !live)
+        ? (custom ? 'First in your order' : t.half==='first' ? 'Due in the first half' + (q.filter(y=>y.t.half==='first').length>1 ? ', and the shortest of those' : '') : 'Nothing is due in the first half')
+        : null;
+      const status = t.pausedAt ? 'Paused' : 'Running';
+      return h('li',{class:'task'+(i===0?' first-up':'')+(live?' live':''), 'data-id':t.id},
+        h('button',{class:'grip', type:'button', 'aria-label':'Reorder: drag, or use the up and down arrow keys', title:'Drag to reorder', 'data-id':t.id,
+          onpointerdown:ev => startDrag(ev, i), onkeydown:ev => keyMove(ev, i)}, icon('grip')),
+        h('div',{class:'rank'}, pad(i+1)),
+        h('div',{},
+          h('div',{class:'tt'}, t.title),
+          h('div',{class:'meta'},
+            h('span',{class:'n'}, '#'+t.n),
+            h('span',{class:'half '+t.half}, t.half==='first' ? 'First half' : 'Second half'),
+            h('span',{}, fmtMin(t.est)),
+            live ? h('span',{class:'livetag'+(t.pausedAt ? ' paused' : ''), 'data-rem':t.id}, status+' · '+mmss(remMs(t))+' left')
+                 : h('span',{class:x.late?'late':''}, clock(x.start)+' – '+clock(x.end)+(x.late ? ' · past '+clock(splitTs()) : ''))),
+          reason ? h('div',{class:'why'}, reason) : null),
+        h('div',{class:'ops'},
+          live ? (t.pausedAt ? h('button',{class: first ? 'primary sm' : 'btn', type:'button', title:'Pick this task back up', onclick:()=>startTask(t.id)}, 'Resume')
+                             : h('span',{class:'livetag now'}, 'Running'))
+               : h('button',{class: first ? 'primary sm' : 'btn', type:'button', title: act ? 'Start this one. The running task pauses.' : 'Start the timer', onclick:()=>startTask(t.id)}, 'Start'),
+          h('button',{class:'x', type:'button', 'aria-label':'Delete task', title:'Delete', onclick:()=>remove(t.id)}, icon('x'))));
+    }));
+  }
+
+  // done
+  const dl = doneT.sort((a,b) => b.doneAt - a.doneAt);
+  $('doneBox').classList.toggle('hide', !dl.length);
+  $('doneSum').textContent = 'Done today ('+dl.length+')';
+  $('doneList').replaceChildren(...dl.map(t => {
+    const took = Math.max(1, Math.round((t.spentMs||0)/60000));
+    return h('li',{class:'task dn'},
+      h('div',{class:'rank'}, icon('check')),
+      h('div',{}, h('div',{class:'tt'}, t.title),
+        h('div',{class:'meta'}, h('span',{class:'n'},'#'+t.n), h('span',{}, 'est '+fmtMin(t.est)+' · took '+fmtMin(took)+(t.flow ? ' · flow' : '')+(took<t.est ? ' · '+fmtMin(t.est-took)+' early' : (took>t.est ? ' · '+fmtMin(took-t.est)+' over' : ''))))),
+      h('div',{class:'ops'}, h('button',{class:'x', type:'button', 'aria-label':'Delete task', onclick:()=>remove(t.id)}, icon('x'))));
+  }));
+  tick();
+}
+
+/* ---------- ticking ---------- */
+const baseTitle = document.title;
+function tick(){
+  updateDay();
+  const run = running();
+  if(!run){
+    document.title = baseTitle;
+    if(alarmOn) setAlarm(false);
+    if(isFloat() === false && LS.get('dt.mode','full')==='float' && desktop?.window){ LS.set('dt.mode','full'); setWindowMode('full'); }
+    return;
+  }
+  const paused = !!run.pausedAt;
+  const rem = run.deadlineAt - (run.pausedAt || Date.now()), alarm = !paused && rem <= 0;
+  const text = alarm ? overTime(rem) : mmss(rem);
+  const win = Math.max(1, run.deadlineAt - (run.winStart || run.startedAt));
+  const frac = Math.max(0, Math.min(1, rem/win));
+  const v = {n:run.n, title:run.title, text, alarm, frac, flow:!!run.flow, paused};
+  widgets.forEach(w => w.update(v));
+  const nt = $('nowTime'); if(nt){ nt.textContent = text; nt.classList.toggle('long', text.length>5); }
+  startedAll().forEach(t => { const el = document.querySelector('[data-rem="'+t.id+'"]'); if(el){ const r = remMs(t); el.textContent = (t.pausedAt ? 'Paused' : 'Running')+' · '+(r>0 ? mmss(r) : overTime(r))+(r>0 ? ' left' : ''); } });
+  const sh = $('secHand');
+  if(sh && !paused){
+    const sec = (Date.now()/1000)%60;
+    sh.style.transform = 'rotate('+(sec*6).toFixed(2)+'deg)';
+    const f = Math.floor(sec);
+    if(f !== lastSec){ lastSec = f; document.querySelectorAll('#nowCard .tick').forEach((el,i) => el.classList.toggle('on', i<=f)); }
+  }
+  const arc = $('dialArc'); if(arc) arc.style.strokeDashoffset = String(C*(1 - (alarm ? 1 : frac)));
+  const nc = $('nowCard'); if(nc){ nc.classList.toggle('alarm', alarm); nc.classList.toggle('paused', paused); }
+  const pb = $('ppBtn'); if(pb) pb.classList.toggle('hide', alarm);
+  const ne = $('nowExt'); if(ne) ne.classList.toggle('hide', !alarm);
+  if(alarm !== alarmOn) setAlarm(alarm, run);
+  document.title = paused ? '⏸ '+text+' · #'+run.n : alarm ? (Math.floor(Date.now()/700)%2 ? 'Time is up' : '#'+run.n)+' · '+baseTitle : text+' · #'+run.n;
+}
+setInterval(tick, 250);
+setInterval(() => { syncHalf(); if(!running()) render(); else renderDay(); }, 30000);
+
+/* ---------- form ---------- */
+const est = $('f-est'), title = $('f-title'), addBtn = $('addBtn'), halfBox = $('half-second');
+function syncHalf(){
+  const over = Date.now() >= splitTs();
+  if(over) halfBox.checked = true;
+  halfBox.disabled = over; $('hl-first').disabled = over; $('hl-second').disabled = over;
+  $('halfHint').textContent = over ? 'First half ended at '+clock(splitTs())+', so new tasks go to the second half' : '';
+}
+$('hl-first').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = false; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
+$('hl-second').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = true; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
+const clampEst = v => Math.max(5, Math.min(720, Math.round((+v||0)/5)*5));
+function validate(){ addBtn.disabled = !(title.value.trim() && +est.value > 0); const m=+est.value; $('estHint').textContent = m>=60 ? '= '+fmtMin(m) : ''; }
+function stepEst(d){ est.value = clampEst((+est.value||0) + d); validate(); est.dispatchEvent(new Event('input',{bubbles:true})); }
+$('est-minus').addEventListener('click', () => stepEst(-5));
+$('est-plus').addEventListener('click', () => stepEst(5));
+est.addEventListener('keydown', e => { if(e.key==='ArrowUp'){ e.preventDefault(); stepEst(5); } if(e.key==='ArrowDown'){ e.preventDefault(); stepEst(-5); } });
+est.addEventListener('change', () => { est.value = clampEst(est.value); validate(); });
+[est, title].forEach(e => e.addEventListener('input', validate));
+validate(); syncHalf();
+$('addForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const t = title.value.trim(), m = clampEst(est.value);
+  if(!t || !(m>0)) return;
+  addTask(t, m, Date.now() >= splitTs() ? 'second' : (halfBox.checked ? 'second' : 'first'));
+  title.value = ''; validate(); title.focus();
+});
+$('gChips').replaceChildren(...['17:00','17:30','18:00','18:30','19:00'].map(t => h('button',{class:'chip', type:'button', onclick:()=>{ $('g-time').value = t; }}, clock(hhmmToTs(t)))));
+$('goalForm').addEventListener('submit', ev => { ev.preventDefault(); const v = $('g-time').value; if(v) saveGoal(v); });
+$('goalSkip').addEventListener('click', closeGoal);
+addEventListener('keydown', e => { if(e.key==='Escape' && !$('goalModal').classList.contains('hide')) closeGoal(); });
+const sp = $('split');
+for(let hr=10; hr<=16; hr++) sp.append(h('option',{value:hr, selected: hr===splitHour ? 'selected' : false}, clock(new Date().setHours(hr,0,0,0))));
+sp.addEventListener('change', () => { splitHour = +sp.value; LS.set('dt.split', splitHour); syncHalf(); render(); });
+addEventListener('pointerdown', unlockAudio, {once:true});
+addEventListener('keydown', unlockAudio, {once:true});
+
+/* ---------- widget css in the page + icon ---------- */
+const st = document.createElement('style'); st.textContent = 'body.floatmode{background:#1f1b16;height:100%}body.floatmode .shell{display:none}html:has(body.floatmode){height:100%}'
+  + WIDGET_CSS.replace(/html,body\{[^}]*\}\s*body\{[^}]*\}/, '').replace(/\*\{box-sizing:border-box\}/, ''); document.head.append(st);
+function drawIcon(){
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#1f1b16'; g.beginPath(); g.roundRect(8,8,240,240,56); g.fill();
+  g.strokeStyle = 'rgba(247,244,238,.35)'; g.lineWidth = 6; g.lineCap = 'round';
+  for(let i=0;i<12;i++){ const a=i*Math.PI/6; g.beginPath(); g.moveTo(128+Math.sin(a)*86,128-Math.cos(a)*86); g.lineTo(128+Math.sin(a)*98,128-Math.cos(a)*98); g.stroke(); }
+  g.strokeStyle = '#f7f4ee'; g.lineWidth = 14; g.beginPath(); g.arc(128,128,60,-Math.PI/2,Math.PI*0.9); g.stroke();
+  g.strokeStyle = '#ff7358'; g.beginPath(); g.moveTo(128,128); g.lineTo(128,92); g.stroke();
+  return c.toDataURL('image/png');
+}
+
+/* ---------- storage backends ---------- */
+function setSync(msg){ $('sync').textContent = msg; }
+async function initDb(){
+  try{
+    if(!window.claude?.use){ setSync('Saved in this browser'); return maybePrompt(); }
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    if(!db || !user){ setSync('Saved in this browser'); return maybePrompt(); }
+    const id = await user.id();
+    const base = 'data/users/'+id;
+    const col = db.collection(base);
+    col.onSnapshot(snap => {
+      if(snap.metadata?.fromCache && !snap.docs.length && !dbReady) return;
+      const next = {};
+      let dbGoal = null;
+      snap.docs.forEach(d => { const v = d.data(); if(v && v.kind==='goal'){ dbGoal = v; return; } if(v && v.id) next[v.id] = {...v}; });
+      if(!dbReady && !snap.metadata?.fromCache){
+        dbReady = true;
+        backend = {
+          save: t => db.doc(base+'/'+t.id).set(t),
+          remove: tid => db.doc(base+'/'+tid).delete()
+        };
+        const local = LS.get('dt.tasks.v1', {}) || {};
+        Object.values(local).forEach(t => { if(!next[t.id]){ next[t.id] = t; backend.save(t).catch(()=>{}); } });
+        LS.set('dt.tasks.v1', {});
+        const lg = LS.get('dt.goal', null);
+        if((!dbGoal || dbGoal.day!==dayKey()) && lg && lg.day===dayKey()){ dbGoal = lg; backend.save(lg).catch(()=>{}); }
+        LS.set('dt.goal', null);
+        setSync('Synced to your account');
+      }
+      if(dbReady){
+        T = next; goal = (dbGoal && dbGoal.day===dayKey()) ? dbGoal : null;
+        render(); dropBank(); maybePrompt();
+      }
+    }, err => { setSync('Saved in this browser (sync unavailable)'); });
+    setTimeout(() => { if(!dbReady){ setSync('Saved in this browser'); maybePrompt(); } }, 6000);
+  }catch(e){ setSync('Saved in this browser'); maybePrompt(); }
+}
+
+/* ---------- boot ---------- */
+(async () => {
+  loadLocal();
+  render();
+  dropBank();
+  setSync('Saved in this browser');
+  initDb();
+  try{
+    if(window.claude?.use){
+      const d = await claude.use('desktop');
+      if(d?.window){
+        desktop = d;
+        d.app?.dock?.setIcon(drawIcon()).catch(()=>{});
+        if(LS.get('dt.mode','full')==='float'){
+          if(running()) await setWindowMode('float'); else { LS.set('dt.mode','full'); }
+        }
+        render();
+      }
+    }
+  }catch{}
+})();
+})();
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
