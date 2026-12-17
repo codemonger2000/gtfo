@@ -87,6 +87,9 @@ form.add{padding:20px;display:grid;gap:16px}
 .step-v input{width:48px;border:0;background:transparent;outline:none;text-align:right;font:500 16px/20px var(--mono);-moz-appearance:textfield;appearance:textfield}
 .step-v input::-webkit-outer-spin-button,.step-v input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .step:focus-within{border-color:var(--ink)}
+.dueHint:empty{display:none}
+.dueHint{margin-top:-8px;color:var(--accent-ink)}
+.duetag{color:var(--accent-ink);font-weight:500}
 .hint{font:400 12px/16px var(--mono);color:var(--ink3)}
 .est-in-old{width:72px;height:32px;border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:0 8px;outline:none;font:400 13px/16px var(--mono)}
 .est-in:focus{border-color:var(--ink)}
@@ -269,7 +272,8 @@ body.floatmode .modal{display:none}
     <section>
       <h2 class="sec">New task</h2>
       <form class="panel add" id="addForm" autocomplete="off">
-        <input class="title-in" id="f-title" placeholder="Task" maxlength="140" aria-label="Task">
+        <input class="title-in" id="f-title" placeholder="Task, and a deadline if it has one" maxlength="140" aria-label="Task">
+        <div class="hint dueHint" id="dueHint"></div>
         <div class="row">
           <span class="cap">Estimate</span>
           <div class="step" role="group" aria-label="Estimate in minutes">
@@ -448,12 +452,54 @@ function splitTs(){ const d = new Date(); d.setHours(splitHour,0,0,0); return d.
 /* Priority: first-half before second-half; inside a half, shortest first. */
 const cmpAuto = (a,b) => (a.half==='first' ? 0 : 1) - (b.half==='first' ? 0 : 1) || a.est - b.est || a.n - b.n;
 const inList = t => t.status==='running' || (t.day===dayKey() && t.status==='todo');
-const autoOrdered = () => all().filter(inList).sort(cmpAuto);
+/* Deadlines typed into a task title ("deck by 11:45 PM", "call at 5pm", "within 45 min", "by EOD").
+   The title is read as you type. No extra fields. */
+function parseDue(text){
+  const t = ' '+String(text||'').toLowerCase()+' ', now = new Date(), nowMs = now.getTime();
+  const at = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d.getTime(); };
+  let m = t.match(/\b(?:in|within)\s+(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/);
+  if(m){ const n = parseFloat(m[1]); return {ts: nowMs + (/^h/.test(m[2]) ? n*3600000 : n*60000)}; }
+  if(/\b(?:by|before|until|till|due)\s+(?:eod|cob|end of (?:the )?day|close of business)\b/.test(t)){
+    return {ts: goalTs() || at(18,0)};
+  }
+  if(/\b(?:by|before|until|till|due|at)\s+midnight\b/.test(t)) return {ts: at(24,0)};
+  if(/\b(?:by|before|until|till|due|at)\s+noon\b/.test(t)) return {ts: at(12,0)};
+  m = t.match(/(?:\b(?:by|before|until|till|due(?:\s+by)?|at|latest)\s*|@\s*)(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m?\.?(?![a-z])/)
+   || t.match(/(?:\b(?:by|before|until|till|due(?:\s+by)?|at|latest)\s*|@\s*)(\d{1,2})(?::(\d{2}))?(?![\d:a-z])()/)
+   || t.match(/(?<![\d:.])(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b\.?/)
+   || t.match(/(?<![\d:.])(\d{1,2}):(\d{2})(?![\d:])()/);
+  if(!m) return null;
+  let hh = +m[1]; const mm = m[2] ? +m[2] : 0, mer = m[3];
+  if(hh > 24 || mm > 59 || (mer && (hh < 1 || hh > 12))) return null;
+  if(mer){ hh = (hh % 12) + (mer==='p' ? 12 : 0); return {ts: at(hh, mm)}; }
+  if(hh >= 13 || hh === 0 || m[2] && hh >= 13) return {ts: at(hh, mm)};
+  if(hh === 12) return {ts: at(12, mm)};
+  const am = at(hh, mm), pm = at(hh+12, mm);       // no am/pm typed: the next one that is still ahead of us
+  return {ts: am > nowMs ? am : pm};
+}
+
+/* Auto order: first half before second, shortest first, unless a deadline needs a task to start sooner.
+   Each step takes the usual next task, and checks it would not make a deadline task miss its time. */
+function autoSort(list){
+  const run = list.filter(t => t.status==='running').sort((a,b) => (a.pausedAt?1:0) - (b.pausedAt?1:0) || (b.pausedAt||0) - (a.pausedAt||0));
+  const rest = list.filter(t => t.status!=='running');
+  let cursor = Date.now() + run.reduce((sum,t) => sum + Math.max(0, remMs(t)), 0);
+  const out = [...run];
+  while(rest.length){
+    const d = rest.slice().sort(cmpAuto)[0];
+    let pick = d;
+    const forced = rest.filter(x => x!==d && x.due && cursor + (d.est + x.est)*60000 > x.due);
+    if(forced.length) pick = forced.sort((a,b) => (a.due - a.est*60000) - (b.due - b.est*60000))[0];
+    out.push(pick); rest.splice(rest.indexOf(pick), 1); cursor += pick.est*60000;
+  }
+  return out;
+}
+const autoOrdered = () => autoSort(all().filter(inList));
 /* Suggested order unless you've dragged things around: then your order wins (pos). */
 function ordered(){
   const list = all().filter(inList);
   const manual = list.some(t => t.pos != null);
-  return list.sort((a,b) => manual ? ((a.pos ?? 1e9) - (b.pos ?? 1e9) || cmpAuto(a,b)) : cmpAuto(a,b));
+  return manual ? list.sort((a,b) => (a.pos ?? 1e9) - (b.pos ?? 1e9) || cmpAuto(a,b)) : autoSort(list);
 }
 const queue = () => ordered().filter(t => t.status==='todo');
 const isCustom = () => ordered().map(t => t.id).join() !== autoOrdered().map(t => t.id).join();
@@ -464,7 +510,7 @@ function planAll(){
     const start = cursor;
     if(t.status==='running'){ cursor += Math.max(0, remMs(t)); return {t, start, end:cursor, kind:'run'}; }
     cursor += t.est*60000;
-    return {t, start, end:cursor, kind:'todo', late: t.half==='first' && cursor > cut};
+    return {t, start, end:cursor, kind:'todo', late: t.due ? cursor > t.due : (t.half==='first' && cursor > cut)};
   });
 }
 const plan = () => planAll().filter(x => x.kind==='todo');
@@ -659,10 +705,14 @@ function undoStart(){
 }
 function addTask(title, est, half){
   const n = Math.max(0, ...todayTasks().map(t => t.n)) + 1;
+  const d = parseDue(title);
+  if(d){ half = d.ts <= splitTs() ? 'first' : 'second'; }
+  if(Date.now() >= splitTs()) half = 'second';
   const nt = {id:uid(), n, title, est, half, day:dayKey(), status:'todo', createdAt:Date.now()};
+  if(d) nt.due = d.ts;
   const cur = ordered();
   if(cur.some(t => t.pos != null)){                 // keep your custom order, slot the new task in by priority
-    let at = cur.findIndex(t => cmpAuto(nt, t) < 0); if(at < 0) at = cur.length;
+    let at = autoSort([...cur, nt]).findIndex(t => t.id===nt.id); at = Math.min(at, cur.length);
     const ids = cur.map(t => t.id); ids.splice(at, 0, nt.id);
     T[nt.id] = nt;
     saveMany(ids.map((id,i) => ({...T[id], pos:i})));
@@ -883,7 +933,7 @@ function render(){
     ql.replaceChildren(...pa.map((x,i) => {
       const t = x.t, live = x.kind==='run', first = i===0 && !act;
       const reason = (i===0 && !live)
-        ? (custom ? 'First in your order' : t.half==='first' ? 'Due in the first half' + (q.filter(y=>y.t.half==='first').length>1 ? ', and the shortest of those' : '') : 'Nothing is due in the first half')
+        ? (custom ? 'First in your order' : t.due ? 'Due '+clock(t.due)+', '+(((t.due - x.start)/60000 - t.est) >= 0 ? fmtMin((t.due - x.start)/60000 - t.est)+' of slack' : 'already tight') : t.half==='first' ? 'Due in the first half' + (q.filter(y=>y.t.half==='first').length>1 ? ', and the shortest of those' : '') : 'Nothing is due in the first half')
         : null;
       const status = t.pausedAt ? 'Paused' : 'Running';
       return h('li',{class:'task'+(i===0?' first-up':'')+(live?' live':''), 'data-id':t.id},
@@ -896,8 +946,9 @@ function render(){
             h('span',{class:'n'}, '#'+t.n),
             h('span',{class:'half '+t.half}, t.half==='first' ? 'First half' : 'Second half'),
             h('span',{}, fmtMin(t.est)),
+            t.due ? h('span',{class:'duetag'}, 'due '+clock(t.due)) : null,
             live ? h('span',{class:'livetag'+(t.pausedAt ? ' paused' : ''), 'data-rem':t.id}, status+' · '+mmss(remMs(t))+' left')
-                 : h('span',{class:x.late?'late':''}, clock(x.start)+' – '+clock(x.end)+(x.late ? ' · past '+clock(splitTs()) : ''))),
+                 : h('span',{class:x.late?'late':''}, clock(x.start)+' – '+clock(x.end)+(x.late ? ' · past '+clock(t.due || splitTs()) : ''))),
           reason ? h('div',{class:'why'}, reason) : null),
         h('div',{class:'ops'},
           live ? (t.pausedAt ? h('button',{class: first ? 'primary sm' : 'btn', type:'button', title:'Pick this task back up', onclick:()=>startTask(t.id)}, 'Resume')
@@ -962,10 +1013,12 @@ setInterval(() => { syncHalf(); if(!running()) render(); else renderDay(); }, 30
 /* ---------- form ---------- */
 const est = $('f-est'), title = $('f-title'), addBtn = $('addBtn'), halfBox = $('half-second');
 function syncHalf(){
-  const over = Date.now() >= splitTs();
-  if(over) halfBox.checked = true;
-  halfBox.disabled = over; $('hl-first').disabled = over; $('hl-second').disabled = over;
-  $('halfHint').textContent = over ? 'First half ended at '+clock(splitTs())+', so new tasks go to the second half' : '';
+  const over = Date.now() >= splitTs(), d = parseDue(title.value);
+  const lock = over || !!d;
+  if(over) halfBox.checked = true; else if(d) halfBox.checked = d.ts > splitTs();
+  halfBox.disabled = lock; $('hl-first').disabled = lock; $('hl-second').disabled = lock;
+  $('halfHint').textContent = d ? 'Follows your deadline' : (over ? 'First half ended at '+clock(splitTs())+', so new tasks go to the second half' : '');
+  $('dueHint').textContent = d ? 'Due '+clock(d.ts)+(d.ts < Date.now() ? ' (already passed)' : '') : '';
 }
 $('hl-first').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = false; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
 $('hl-second').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = true; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
@@ -977,13 +1030,14 @@ $('est-plus').addEventListener('click', () => stepEst(5));
 est.addEventListener('keydown', e => { if(e.key==='ArrowUp'){ e.preventDefault(); stepEst(5); } if(e.key==='ArrowDown'){ e.preventDefault(); stepEst(-5); } });
 est.addEventListener('change', () => { est.value = clampEst(est.value); validate(); });
 [est, title].forEach(e => e.addEventListener('input', validate));
+title.addEventListener('input', syncHalf);
 validate(); syncHalf();
 $('addForm').addEventListener('submit', ev => {
   ev.preventDefault();
   const t = title.value.trim(), m = clampEst(est.value);
   if(!t || !(m>0)) return;
-  addTask(t, m, Date.now() >= splitTs() ? 'second' : (halfBox.checked ? 'second' : 'first'));
-  title.value = ''; validate(); title.focus();
+  addTask(t, m, halfBox.checked ? 'second' : 'first');
+  title.value = ''; validate(); syncHalf(); title.focus();
 });
 $('gChips').replaceChildren(...['17:00','17:30','18:00','18:30','19:00'].map(t => h('button',{class:'chip', type:'button', onclick:()=>{ $('g-time').value = t; }}, clock(hhmmToTs(t)))));
 $('goalForm').addEventListener('submit', ev => { ev.preventDefault(); const v = $('g-time').value; if(v) saveGoal(v); });
