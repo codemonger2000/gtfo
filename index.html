@@ -355,6 +355,77 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
   .gcard{padding:24px}
   select{font-size:16px}
 }
+
+/* ---------- vinyl deck (phone) ---------- */
+:root{--dock:#1d1a17}
+@media (prefers-color-scheme:dark){:root{--dock:#262421}}
+.deckwrap,.dock,#sheetBg,.sheet-x{display:none}
+@media(max-width:520px){
+  aside,section:has(#queue){display:none}
+  .deckwrap{display:block;order:-1;margin:0 -16px 8px}
+  .shell{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+  .deck{position:relative;width:100%}
+  .vd{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--line),0 18px 40px rgba(31,27,22,.12);overflow:hidden;cursor:pointer;animation:vdIn .4s var(--ease) both;-webkit-tap-highlight-color:transparent}
+  .vd:not(.top){background:var(--card) repeating-radial-gradient(circle at 50% 50%,transparent 0 7px,var(--line) 7px 8px)}
+  .vd.top{cursor:default;box-shadow:0 0 0 1px var(--line),0 24px 56px rgba(31,27,22,.18)}
+  @keyframes vdIn{from{opacity:0;transform:translateX(-50%) translateY(12px) scale(.97)}}
+  .vd svg.ring{position:absolute;inset:0;width:100%;height:100%}
+  .vd .tick{stroke:var(--ink3);stroke-width:1;opacity:.5}
+  .vd .tick.m{opacity:1;stroke-width:1.5}
+  .vd .tick.on{stroke:var(--accent);opacity:1;stroke-width:2}
+  .vd .track{fill:none;stroke:var(--raised);stroke-width:5}
+  .vd .arc{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:628.32;transform:rotate(-90deg);transform-origin:128px 128px}
+  .vd .sec{fill:var(--accent)}
+  .vd:not(.live) .arc{stroke:var(--line);stroke-dashoffset:0}
+  .vd.alarm .arc{stroke:var(--alarm)}.vd.alarm .tick.on{stroke:var(--alarm)}.vd.alarm .sec{fill:var(--alarm)}
+  .vd.paused .arc,.vd.paused .sec{stroke:var(--ink3)}.vd.paused .sec{fill:var(--ink3)}
+  .vd-title{position:absolute;left:15%;right:15%;top:16%;text-align:center;font:700 22px/26px var(--sans);letter-spacing:-.03em;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+  .vd-ctl{position:absolute;left:0;right:0;top:37%;display:flex;align-items:center;justify-content:center;gap:20px}
+  .vd-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink3);background:transparent;color:var(--ink);display:grid;place-items:center;font:500 12px/1 var(--mono);transition:transform .15s var(--ease),background-color .15s var(--ease)}
+  .vd-btn:active{transform:scale(.94)}
+  .vd-btn.off{visibility:hidden}
+  .vd-btn .i,.vd-btn .i svg{width:20px;height:20px}
+  .vd-play{width:80px;height:80px;border-radius:50%;border:0;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;transition:transform .15s var(--ease)}
+  .vd-play:active{transform:scale(.95)}
+  .vd-play .i,.vd-play .i svg{width:30px;height:30px;fill:currentColor;stroke:none}
+  .vd-play.hide{display:none}
+  .vd-time{position:absolute;left:0;right:0;top:63%;text-align:center;font:500 34px/36px var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--ink2)}
+  .vd-time.long{font-size:26px}
+  .vd.alarm .vd-time{color:var(--alarm);animation:blink 1s steps(1) infinite}
+  .vd.live .vd-time{color:var(--ink)}
+  .vd-meta{position:absolute;left:0;right:0;top:76%;display:flex;gap:6px;justify-content:center}
+  .vd-meta .tag{height:24px;font-size:12px;padding:0 8px}
+  .vd-more{position:absolute;left:50%;top:84%;transform:translateX(-50%);height:28px;padding:0 14px;border:0;background:transparent;color:var(--ink3);font:600 18px/20px var(--sans);letter-spacing:.1em}
+  .vd-more.del{font:500 12px/16px var(--sans);letter-spacing:0;color:var(--alarm);background:var(--raised);border-radius:8px}
+  .vd-low{position:absolute;left:21%;right:21%;bottom:26px;text-align:center}
+  .vd-low b{display:block;font:700 15px/18px var(--sans);letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vd-low span{display:block;margin-top:2px;font:400 11px/14px var(--mono);color:var(--ink2)}
+  .vd-low span.hot{color:var(--accent-ink)}
+  .deck-empty{text-align:center;color:var(--ink2);padding:56px 32px;font:400 15px/22px var(--sans)}
+  .deck-empty b{display:block;color:var(--ink);font:700 28px/32px var(--sans);letter-spacing:-.03em;margin-bottom:8px}
+  .deck .warnbar{margin:0 16px 16px}
+  .deck-more{position:absolute;left:0;right:0;text-align:center;font:400 12px/16px var(--mono);color:var(--ink3)}
+
+  /* dock */
+  .dock{display:block;position:fixed;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom));z-index:50;pointer-events:none}
+  .dock-bg{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;fill:var(--dock);filter:drop-shadow(0 -6px 18px rgba(0,0,0,.12))}
+  .plus{pointer-events:auto;position:absolute;left:50%;bottom:calc(46px + env(safe-area-inset-bottom));transform:translateX(-50%);width:68px;height:68px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 5px var(--dock),0 0 0 7px rgba(255,255,255,.55);transition:transform .25s var(--ease)}
+  .plus::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px dotted rgba(255,255,255,.45);pointer-events:none}
+  .plus svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;transition:transform .25s var(--ease)}
+  .plus:active{transform:translateX(-50%) scale(.95)}
+  body.sheet-open .plus svg{transform:rotate(45deg)}
+  .dock-hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font:400 12px/16px var(--sans);color:#8f887d}
+  body.sheet-open .dock-hint{opacity:0}
+
+  /* add sheet */
+  #sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;padding:0 8px calc(8px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .34s var(--ease)}
+  body.sheet-open #sheet{transform:none}
+  #sheet form.add{border-radius:24px;box-shadow:0 -12px 48px rgba(0,0,0,.28);padding-top:20px}
+  #sheetBg{display:block;position:fixed;inset:0;z-index:55;background:rgba(10,9,8,.45);opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
+  body.sheet-open #sheetBg{opacity:1;pointer-events:auto}
+  .sheet-x{display:grid;position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--ink2);place-items:center}
+  .sheet-x .i,.sheet-x svg{width:20px;height:20px}
+}
 </style>
 </head>
 <body>
@@ -371,13 +442,16 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
     <div class="dayline" id="dayline" aria-label="Progress through the day"></div>
   </header>
 
+  <section class="deckwrap" id="deckWrap" aria-label="Your tasks"><div class="deck" id="deck"></div></section>
+
   <main>
     <div id="banners"></div>
 
-    <section>
+    <section id="sheet">
       <form class="panel add" id="addForm" autocomplete="off">
         <div class="c-left">
           <div class="c-head">
+            <button class="sheet-x" type="button" id="sheetClose" aria-label="Close"><span class="i"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></button>
             <span class="c-label">New task</span>
             <span class="tag hot dueHint" id="dueHint"></span>
             <span class="tag halfHint" id="halfHint"></span>
@@ -417,6 +491,13 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
       <span class="sync">GTFO</span>
     </div>
   </main>
+
+  <div id="sheetBg"></div>
+  <nav class="dock" id="dock" aria-label="Add a task">
+    <svg class="dock-bg" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V48Q0 36 12 36H118C150 36 158 8 195 8S240 36 272 36H378Q390 36 390 48V120Z"/></svg>
+    <button class="plus" id="plus" type="button" aria-label="Add a task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div class="dock-hint" id="dockHint">Tap + to add a task</div>
+  </nav>
 
   <aside>
     <div class="aside-in" id="nowSlot"></div>
@@ -1014,7 +1095,7 @@ function keyMove(ev, idx){
 }
 $('resetOrder').addEventListener('click', resetOrder);
 
-function render(){
+function renderMain(){
   if(dragging) return;
   applyMode();
   ensureWidgets();
@@ -1134,7 +1215,7 @@ function render(){
 
 /* ---------- ticking ---------- */
 const baseTitle = document.title;
-function tick(){
+function tickMain(){
   updateDay();
   const run = running();
   if(!run){
@@ -1166,6 +1247,91 @@ function tick(){
   if(alarm !== alarmOn) setAlarm(alarm, run);
   document.title = paused ? '⏸ '+text+' · #'+run.n : alarm ? (Math.floor(Date.now()/700)%2 ? 'Time is up' : '#'+run.n)+' · '+baseTitle : text+' · #'+run.n;
 }
+
+/* ---------- vinyl deck (phone) ---------- */
+const PHONE = matchMedia('(max-width:520px)');
+ICONS.plus = '<path d="M12 5v14M5 12h14"/>'; ICONS.dots = '';
+let menuId = null;
+function render(){ renderMain(); if(PHONE.matches) renderDeck(); }
+function tick(){ tickMain(); if(PHONE.matches) deckTick(); }
+function discRing(isRun){
+  const svg = sv('svg',{class:'ring', viewBox:'0 0 256 256','aria-hidden':'true'});
+  for(let i=0;i<60;i++){ const a = i*6*Math.PI/180, major = i%5===0, r1 = major ? 112 : 117, r2 = 123;
+    svg.append(sv('line',{class:'tick'+(major?' m':''), x1:128+Math.sin(a)*r1, y1:128-Math.cos(a)*r1, x2:128+Math.sin(a)*r2, y2:128-Math.cos(a)*r2})); }
+  svg.append(sv('circle',{class:'track', cx:128, cy:128, r:100}));
+  svg.append(sv('circle',{class:'arc', id:'dArc', cx:128, cy:128, r:100}));
+  if(isRun){ const g = sv('g',{id:'dSec', style:'transform-origin:128px 128px'}); g.append(sv('circle',{class:'sec', cx:128, cy:11, r:5})); svg.append(g); }
+  return svg;
+}
+function promote(id){ const ids = planAll().map(x => x.t.id); setOrder([id, ...ids.filter(i => i!==id)]); }
+function renderDeck(){
+  const wrap = $('deck'); if(!wrap) return;
+  const pa = planAll(), S = Math.min(Math.round(innerWidth*.9), 344), MAX = 5, shown = pa.slice(0, MAX);
+  wrap.replaceChildren();
+  if(warn){ wrap.append(warnBar()); }
+  if(!shown.length){
+    wrap.append(h('div',{class:'deck-empty'}, h('b',{}, 'Nothing yet'), 'Tap the + below to add your first task.'));
+    return;
+  }
+  const box = h('div',{style:'position:relative;height:0'}); wrap.append(box);
+  let bottom = 0;
+  shown.forEach((x,k) => {
+    const t = x.t, live = x.kind==='run', size = Math.round(S*(1 - .11*k));
+    let top, op = Math.max(.35, 1 - .15*k);
+    if(k===0){ top = 0; bottom = size; } else { const b = bottom + (k===1 ? 78 : 56); top = b - size; bottom = b; }
+    const disc = h('div',{class:'vd'+(k===0?' top':''), 'data-id':t.id, style:`width:${size}px;height:${size}px;top:${top}px;z-index:${20-k};opacity:${op}`});
+    if(k===0){
+      const isRun = t.status==='running', paused = !!t.pausedAt, cur = running(), isCur = !!cur && cur.id===t.id;
+      if(isRun) disc.classList.add('live'); if(paused) disc.classList.add('paused');
+      const rem = isRun ? remMs(t) : t.est*60000, txt = rem>0 ? mmss(rem) : overTime(rem);
+      disc.append(discRing(isRun && !paused),
+        h('div',{class:'vd-title'}, t.title),
+        h('div',{class:'vd-ctl'},
+          h('button',{class:'vd-btn'+(isRun && isCur ? '' : ' off'), type:'button', 'aria-label':'Mark done', onclick:finish}, icon('check')),
+          h('button',{class:'vd-play', id:'dPlay', type:'button', 'aria-label': isRun && !paused ? 'Pause' : (isRun ? 'Resume' : 'Start'), onclick:() => (isRun && !paused) ? togglePause() : tryStart(t.id)}, icon(isRun && !paused ? 'pause' : 'play')),
+          h('button',{class:'vd-btn off', id:'dExt', type:'button', 'aria-label':'Add 10 minutes', onclick:extend}, '+10')),
+        h('div',{class:'vd-time'+(txt.length>5 ? ' long' : ''), 'data-dtime':t.id}, txt),
+        h('div',{class:'vd-meta'},
+          t.due ? h('span',{class:'tag hot'+(x.late?' late':'')}, icon('chev'), 'Due '+clock(t.due)) : (t.half==='first' ? h('span',{class:'tag hot'}, icon('chev'), 'First half') : null),
+          h('span',{class:'tag'}, t.est+' min'),
+          paused ? h('span',{class:'tag'}, 'Paused') : null),
+        menuId===t.id ? h('button',{class:'vd-more del', type:'button', onclick:() => { menuId = null; remove(t.id); }}, 'Delete task')
+                      : h('button',{class:'vd-more', type:'button', 'aria-label':'More', onclick:() => { menuId = t.id; renderDeck(); }}, '\u00B7\u00B7\u00B7'));
+    } else {
+      const r = live ? remMs(t) : null;
+      disc.append(h('div',{class:'vd-low', onclick:() => promote(t.id)},
+        h('b',{}, t.title),
+        h('span',{class:t.due ? 'hot' : ''}, t.due ? 'Due '+clock(t.due)+' · '+t.est+' min' : (live ? (t.pausedAt ? 'Paused · ' : 'Running · ')+'' : t.est+' min'), live ? h('em',{'data-dtime':t.id, style:'font-style:normal'}, r>0 ? mmss(r) : overTime(r)) : null)));
+      disc.addEventListener('click', () => promote(t.id));
+    }
+    box.append(disc);
+  });
+  const more = pa.length - shown.length;
+  if(more > 0) box.append(h('div',{class:'deck-more', style:`top:${bottom+12}px`}, '+'+more+' more'));
+  box.style.height = (bottom + (more>0 ? 36 : 12))+'px';
+}
+function deckTick(){
+  if(!$('deck')) return;
+  startedAll().forEach(t => { const el = document.querySelector('[data-dtime="'+t.id+'"]'); if(el){ const r = remMs(t); el.textContent = r>0 ? mmss(r) : overTime(r); el.classList.toggle('long', el.textContent.length>5); } });
+  const d0 = document.querySelector('.vd.top'); if(!d0) return;
+  const t = T[d0.dataset.id]; if(!t || t.status!=='running') return;
+  const paused = !!t.pausedAt, rem = t.deadlineAt - (t.pausedAt || Date.now()), alarm = !paused && rem <= 0;
+  const win = Math.max(1, t.deadlineAt - (t.winStart || t.startedAt)), frac = Math.max(0, Math.min(1, rem/win));
+  const arc = $('dArc'); if(arc) arc.style.strokeDashoffset = String(C*(1 - (alarm ? 1 : frac)));
+  const sh = $('dSec');
+  if(sh && !paused){ const sec = (Date.now()/1000)%60; sh.style.transform = 'rotate('+(sec*6).toFixed(2)+'deg)'; const f = Math.floor(sec);
+    d0.querySelectorAll('.tick').forEach((el,i) => el.classList.toggle('on', i<=f)); }
+  d0.classList.toggle('alarm', alarm); d0.classList.toggle('paused', paused);
+  const pl = $('dPlay'); if(pl) pl.classList.toggle('hide', alarm);
+  const ex = $('dExt'); if(ex) ex.classList.toggle('off', !alarm);
+}
+const openSheet = on => { document.body.classList.toggle('sheet-open', on); if(!on) title.blur(); };
+$('plus').addEventListener('click', () => openSheet(!document.body.classList.contains('sheet-open')));
+$('sheetBg').addEventListener('click', () => openSheet(false));
+$('sheetClose').addEventListener('click', () => openSheet(false));
+addEventListener('keydown', e => { if(e.key==='Escape') openSheet(false); });
+PHONE.addEventListener('change', () => { openSheet(false); render(); });
+addEventListener('resize', () => { if(PHONE.matches) renderDeck(); });
 setInterval(tick, 250);
 setInterval(() => { syncHalf(); if(!running()) render(); else renderDay(); }, 30000);
 
