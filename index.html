@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Crect width=%22200%22 height=%22200%22 rx=%2226%22 fill=%22%233a7a2c%22/%3E%3Crect x=%227%22 y=%227%22 width=%22186%22 height=%22186%22 rx=%2220%22 fill=%22none%22 stroke=%22%235f9b4f%22 stroke-width=%223%22/%3E%3Cg transform=%22translate%286 4%29%22%3E%3Cg fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2278%22 cy=%2244%22 r=%2211%22 stroke=%22none%22/%3E%3Cg fill=%22none%22 stroke-width=%2211%22%3E%3Cpath d=%22M70 62 L58 88%22/%3E%3Cpath d=%22M68 64 L52 66 L46 80%22/%3E%3Cpath d=%22M68 64 L86 72 L98 70%22/%3E%3Cpath d=%22M58 88 L46 106 L30 106%22/%3E%3Cpath d=%22M58 88 L74 100 L74 124%22/%3E%3C/g%3E%3C/g%3E%3Cpath fill=%22%23fff%22 d=%22M112 74h34V56l32 24-32 24V86h-34z%22/%3E%3C/g%3E%3C/svg%3E">
 <title>GTFO: close tasks early and leave</title>
 <meta name="claude:search" content="GTFO, a simple daily task planner built to close tasks early and leave.  You add each task with a time estimate and whether it is due in the first or second half of the day, and it ranks what to do first. A ring-dial countdown timer, styled like a kitchen timer, shows the task number and time left, sounds an alarm when time is up, and only then allows a 10 minute extension. Warm paper and ink look with a day timeline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,6 +50,11 @@ header.top{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;alig
 .d-tick{top:34px;width:1px;height:4px;background:var(--ink3);opacity:.6}
 .d-hr{top:0;transform:translateX(-50%);font:400 11px/16px var(--mono);color:var(--ink3);white-space:nowrap}
 .d-blk{top:44px;height:24px;min-width:0;display:flex;align-items:center;padding-left:8px;border-radius:6px;font:500 11px/16px var(--mono);overflow:hidden;white-space:nowrap}
+.d-blk.tiny{padding:0;height:6px;top:46px;border-radius:2px;font-size:0;box-shadow:none}
+.d-blk.tiny.first{background:var(--ink)}
+.d-blk.tiny.second{background:var(--ink3)}
+.d-blk.tiny.run{background:var(--accent)}
+.d-blk.tiny.late{background:var(--alarm)}
 .d-blk.first{background:var(--ink);color:var(--on-ink)}
 .d-blk.second{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .d-blk.run{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
@@ -66,7 +72,7 @@ aside{min-width:0}
 h2.sec{font:500 13px/20px var(--sans);color:var(--ink2);margin:0 0 12px}
 .sec-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .sec-row .link{font-size:13px;font-weight:400;color:var(--ink2);margin-bottom:12px}
-section{margin-bottom:40px}
+section{margin-bottom:32px}
 
 /* add form */
 form.add{padding:20px;display:grid;gap:16px}
@@ -80,8 +86,12 @@ form.add{padding:20px;display:grid;gap:16px}
 .chip:hover{border-color:var(--ink);color:var(--ink)}
 .chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 .dueHint:empty,.halfHint:empty{display:none}
-form.add{padding:20px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:20px;align-items:center}
-.c-left{min-width:0;display:grid;gap:8px}
+form.add{padding:20px 24px 32px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:28px 32px;column-gap:20px;row-gap:8px;align-items:center}
+.c-left{display:contents}
+.c-head{grid-column:1/-1;grid-row:1}
+.c-title{grid-column:1;grid-row:2}
+.wheel{grid-column:2;grid-row:2;margin-block:-32px}
+.start.add{grid-column:3;grid-row:2;margin-block:-24px}
 .c-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:28px}
 .c-label,.c-head .tag,.c-head .hl{white-space:nowrap}
 .c-label{font:500 13px/20px var(--sans);color:var(--ink2)}
@@ -228,7 +238,7 @@ form.add:focus-within{border-color:var(--ink)}
 .tag.live{background:var(--ink);color:var(--on-ink);font-family:var(--mono);font-size:12px}
 .tag.live.paused{background:var(--raised);color:var(--ink2)}
 .tags .x{margin-left:auto;width:28px;height:28px}
-.task .tt{font:400 26px/32px var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.task .tt{font:400 26px/32px var(--sans);letter-spacing:-.02em;color:var(--ink);text-wrap:balance}
 .task .meta{margin-top:8px}
 .start{width:80px;height:80px;border-radius:50%;border:0;background:var(--ink);color:var(--on-ink);font:500 14px/16px var(--sans);display:grid;place-items:center;transition:transform .15s var(--ease),opacity .15s var(--ease)}
 .start:hover{opacity:.88}
@@ -282,6 +292,8 @@ body.floatmode .modal{display:none}
 .calib{margin:0 auto 12px 12px;font:400 12px/20px var(--mono);color:var(--ink3)}
 .goalbtn:hover{text-decoration-color:var(--ink)}
 .goalbtn.over{color:var(--alarm)}
+.goalbtn.unset{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:8px;background:var(--accent);color:var(--on-accent);font:500 12px/16px var(--mono);text-decoration:none;transition:filter .15s var(--ease)}
+.goalbtn.unset:hover{filter:brightness(1.06)}
 .d-goal{top:16px;height:52px;width:0;border-left:2px solid var(--ink)}
 .d-goall{top:0;transform:translateX(-50%);background:var(--ink);color:var(--on-ink);font:500 11px/16px var(--mono);padding:0 8px;border-radius:8px;white-space:nowrap}
 
@@ -293,14 +305,30 @@ body.floatmode .modal{display:none}
   h1{font-size:36px;line-height:36px}
 }
 @media(max-width:520px){.task{gap:12px;padding:20px 16px 20px 12px}.task .tt{font-size:22px;line-height:28px}.start{width:64px;height:64px;font-size:13px}.cap{width:100%}form.add{padding:16px;gap:12px}.wheel{width:84px}.wi{padding-right:32px}.wu{right:6px}}
+.logo{display:block;width:64px;height:64px;margin-bottom:20px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
+@media(max-width:520px){.logo{width:52px;height:52px;margin-bottom:12px}}
 </style>
 </head>
 <body>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","notifications"]}</script>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gtfo-logo" viewBox="0 0 200 200"><rect width="200" height="200" rx="26" fill="#3a7a2c"/>
+<rect x="7" y="7" width="186" height="186" rx="20" fill="none" stroke="#5f9b4f" stroke-width="3"/>
+<g transform="translate(6 -16)"><g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="78" cy="44" r="11" stroke="none"/>
+<g fill="none" stroke-width="11">
+<path d="M70 62 L58 88"/>
+<path d="M68 64 L52 66 L46 80"/>
+<path d="M68 64 L86 72 L98 70"/>
+<path d="M58 88 L46 106 L30 106"/>
+<path d="M58 88 L74 100 L74 124"/>
+</g></g>
+<path fill="#fff" d="M112 74h34V56l32 24-32 24V86h-34z"/></g>
+<text x="100" y="172" text-anchor="middle" fill="#fff" font-family="'Archivo Black','Arial Black',Impact,'Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="50" textLength="150" lengthAdjust="spacingAndGlyphs">GTFO</text></symbol></svg>
 <div class="shell" id="app">
   <header class="top">
     <div class="head-l">
+      <svg class="logo" role="img" aria-label="GTFO"><use href="#gtfo-logo"/></svg>
       <div class="dow" id="dow"></div>
       <div class="date" id="date"></div>
     </div>
@@ -839,7 +867,7 @@ function renderDay(){
   // plan lane
   const segs = [];
   pa.forEach(x => segs.push({s:x.start, e:x.end, label:'#'+x.t.n, cls:(x.kind==='run' ? 'run' : (x.late?'late':x.t.half)), title:x.t.title}));
-  segs.forEach(g => { const l = P(g.s), w = P(g.e)-l; if(w>0) k.push(h('div',{class:'d-blk '+g.cls, title:g.title, style:'left:'+l.toFixed(3)+'%;width:'+w.toFixed(3)+'%'}, g.label)); });
+  segs.forEach(g => { const l = P(g.s), w = P(g.e)-l; if(w>0) k.push(h('div',{class:'d-blk '+g.cls+(w<4 ? ' tiny' : ''), title:g.title, style:'left:'+l.toFixed(3)+'%;width:'+w.toFixed(3)+'%'}, g.label)); });
   if(cutP>=0){
     k.push(h('div',{class:'d-cut', style:'left:'+cutP.toFixed(3)+'%'}));
     k.push(h('div',{class:'d-cutl', style:'left:'+cutP.toFixed(3)+'%'}, clock(cut)));
@@ -924,7 +952,7 @@ function render(){
     h('div',{}, (() => {
       const gt = goalTs(), end = pa.length ? pa[pa.length-1].end : null, over = !!(gt && end && end > gt + 30000);
       return gt ? ['Out by ', h('button',{class:'goalbtn'+(over?' over':''), type:'button', title: over ? 'At this pace you are out by '+clock(end)+'. Click to change your goal.' : 'Click to change your goal', onclick:openGoal}, clock(gt))]
-                : h('button',{class:'goalbtn', type:'button', onclick:openGoal}, 'Set your out time');
+                : h('button',{class:'goalbtn unset', type:'button', onclick:openGoal}, 'Set your out time');
     })()));
 
   const cb = calib(), cEl = $('calib');
