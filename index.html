@@ -79,29 +79,29 @@ form.add{padding:20px;display:grid;gap:16px}
 .chip{height:32px;padding:0 12px;border:1px solid var(--line);background:transparent;border-radius:8px;font:400 12px/16px var(--mono);color:var(--ink2);transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
 .chip:hover{border-color:var(--ink);color:var(--ink)}
 .chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
-.step{display:inline-flex;align-items:center;height:36px;border:1px solid var(--line);background:var(--raised);border-radius:10px;overflow:hidden}
-.step button{width:36px;height:100%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink);transition:background-color .15s var(--ease)}
-.step button:hover{background:var(--card)}
-.step button:active{background:var(--line)}
-.step-v{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:96px;height:100%;padding:0 8px;border-left:1px solid var(--line);border-right:1px solid var(--line);align-items:center}
-.step-v input{width:44px;border:0;background:transparent;outline:none;text-align:right;font:500 14px/20px var(--mono);-moz-appearance:textfield;appearance:textfield}
-.step-v input::-webkit-outer-spin-button,.step-v input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.step:focus-within{border-color:var(--ink)}
 .dueHint:empty,.halfHint:empty{display:none}
-form.add{padding:24px 24px 24px 24px;display:block}
-.c-main{display:flex;align-items:center;gap:24px}
-.c-body{flex:1;min-width:0}
-.c-tags{margin-bottom:12px;min-height:36px}
+form.add{padding:24px;display:block}
+.c-head{display:flex;align-items:center;gap:12px;height:36px;margin-bottom:12px}
+.c-label{font:500 13px/20px var(--sans);color:var(--ink2)}
+.c-head .half-sw{margin-left:auto;height:36px;gap:8px}
+.c-head .hl{font-size:13px}
+.c-head .track{width:40px;height:24px}
+.c-head .track::after{top:3px;left:3px;width:18px;height:18px}
+.c-head .half-sw input:checked + .track::after{transform:translateX(16px)}
+.c-body{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:24px;align-items:center}
+.wheel{position:relative;display:flex;width:140px;height:108px;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel::before{content:"";position:absolute;left:0;right:0;top:36px;height:36px;border-radius:10px;background:var(--raised);border:1px solid var(--line);box-sizing:border-box}
+.wcol{position:relative;z-index:1;flex:1;height:108px;overflow-y:auto;padding:36px 0;box-sizing:border-box;scroll-snap-type:y mandatory;scrollbar-width:none;outline:none;overscroll-behavior:contain}
+.wcol::-webkit-scrollbar{display:none}
+.wi{display:block;width:100%;height:36px;scroll-snap-align:center;border:0;background:transparent;padding:0 26px 0 0;text-align:right;font:400 20px/36px var(--mono);color:var(--ink3);cursor:pointer;transition:color .15s var(--ease)}
+.wi.on{color:var(--ink);font-weight:500}
+.wu{position:absolute;top:36px;z-index:2;height:36px;font:400 11px/36px var(--mono);color:var(--ink3);pointer-events:none}
+.wcol:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:10px}
 .c-title{display:block;width:100%;border:0;background:transparent;outline:none;padding:0;font:400 26px/32px var(--sans);letter-spacing:-.02em;color:var(--ink)}
 .c-title::placeholder{color:var(--ink3)}
 form.add:focus-within{border-color:var(--ink)}
 .start.add:disabled{opacity:.25;cursor:not-allowed}
 .start.add:disabled:hover{opacity:.25}
-.c-tags .half-sw{height:36px;gap:8px}
-.c-tags .hl{font-size:13px}
-.c-tags .track{width:40px;height:24px}
-.c-tags .track::after{top:3px;left:3px;width:18px;height:18px}
-.c-tags .half-sw input:checked + .track::after{transform:translateX(16px)}
 .duetag{color:var(--accent-ink);font-weight:500}
 .hint{font:400 12px/16px var(--mono);color:var(--ink3)}
 .est-in-old{width:72px;height:32px;border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:0 8px;outline:none;font:400 13px/16px var(--mono)}
@@ -279,7 +279,7 @@ body.floatmode .modal{display:none}
   .aside-in{position:static}
   h1{font-size:36px;line-height:36px}
 }
-@media(max-width:520px){.task{gap:12px;padding:20px 16px 20px 12px}.task .tt{font-size:22px;line-height:28px}.start{width:64px;height:64px;font-size:13px}.cap{width:100%}}
+@media(max-width:520px){.task{gap:12px;padding:20px 16px 20px 12px}.task .tt{font-size:22px;line-height:28px}.start{width:64px;height:64px;font-size:13px}.cap{width:100%}.wheel{width:120px}.wu{display:none}.wi{padding-right:0;text-align:center}.c-body{gap:12px}form.add{padding:20px}}
 </style>
 </head>
 <body>
@@ -300,27 +300,25 @@ body.floatmode .modal{display:none}
     <div id="banners"></div>
 
     <section>
-      <h2 class="sec">New task</h2>
       <form class="panel add" id="addForm" autocomplete="off">
-        <div class="c-main">
-          <div class="c-body">
-            <div class="tags c-tags">
-              <div class="step" role="group" aria-label="Estimate in minutes">
-                <button type="button" id="est-minus" aria-label="5 minutes less"><span class="i"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span></button>
-                <div class="step-v"><input id="f-est" type="number" min="5" max="720" step="5" value="5" inputmode="numeric" aria-label="Estimate in minutes"><span class="unit">min</span></div>
-                <button type="button" id="est-plus" aria-label="5 minutes more"><span class="i"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
-              </div>
-              <span class="tag hot dueHint" id="dueHint"></span>
-              <span class="tag halfHint" id="halfHint"></span>
-              <div class="half-sw" id="halfWrap">
-                <button type="button" class="hl" id="hl-first">First half</button>
-                <input type="checkbox" id="half-second" role="switch" aria-label="Second half">
-                <label for="half-second" class="track"></label>
-                <button type="button" class="hl" id="hl-second">Second half</button>
-              </div>
-              <span class="hint" id="estHint"></span>
-            </div>
-            <input class="c-title" id="f-title" placeholder="Task, and by when" maxlength="140" aria-label="Task and deadline">
+        <div class="c-head">
+          <span class="c-label">New task</span>
+          <span class="tag hot dueHint" id="dueHint"></span>
+          <span class="tag halfHint" id="halfHint"></span>
+          <div class="half-sw" id="halfWrap">
+            <button type="button" class="hl" id="hl-first">First half</button>
+            <input type="checkbox" id="half-second" role="switch" aria-label="Second half">
+            <label for="half-second" class="track"></label>
+            <button type="button" class="hl" id="hl-second">Second half</button>
+          </div>
+        </div>
+        <div class="c-body">
+          <input class="c-title" id="f-title" placeholder="Task, and by when" maxlength="140" aria-label="Task and deadline">
+          <input type="hidden" id="f-est" value="5">
+          <div class="wheel" role="group" aria-label="Time for this task">
+            <div class="wcol" id="w-h" tabindex="0" role="group" aria-label="Hours"></div>
+            <div class="wcol" id="w-m" tabindex="0" role="group" aria-label="Minutes"></div>
+            <span class="wu" style="left:46px">hr</span><span class="wu" style="left:116px">min</span>
           </div>
           <button class="start add" id="addBtn" type="submit" disabled>add</button>
         </div>
@@ -1051,13 +1049,20 @@ function syncHalf(){
 $('hl-first').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = false; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
 $('hl-second').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = true; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
 const clampEst = v => Math.max(5, Math.min(720, Math.round((+v||0)/5)*5));
-function validate(){ addBtn.disabled = !(title.value.trim() && +est.value > 0); const m=+est.value; $('estHint').textContent = m>=60 ? '= '+fmtMin(m) : ''; }
-function stepEst(d){ est.value = clampEst((+est.value||0) + d); validate(); est.dispatchEvent(new Event('input',{bubbles:true})); }
-$('est-minus').addEventListener('click', () => stepEst(-5));
-$('est-plus').addEventListener('click', () => stepEst(5));
-est.addEventListener('keydown', e => { if(e.key==='ArrowUp'){ e.preventDefault(); stepEst(5); } if(e.key==='ArrowDown'){ e.preventDefault(); stepEst(-5); } });
-est.addEventListener('change', () => { est.value = clampEst(est.value); validate(); });
-[est, title].forEach(e => e.addEventListener('input', validate));
+function validate(){ addBtn.disabled = !(title.value.trim() && +est.value > 0); }
+// time wheel: hours and minutes (5-min steps) scroll-snap columns; #f-est holds the total in minutes
+const ROW = 36, HV = Array.from({length:13},(_, i)=>i), MV = Array.from({length:12},(_, i)=>i*5);
+const hCol = $('w-h'), mCol = $('w-m');
+const fillCol = (col, vals) => col.replaceChildren(...vals.map((v,i) => h('button',{type:'button', tabindex:'-1', class:'wi', onclick:()=>col.scrollTo({top:i*ROW, behavior:'smooth'})}, String(v).padStart(2,'0'))));
+fillCol(hCol, HV); fillCol(mCol, MV);
+const colIdx = (col, n) => Math.max(0, Math.min(n-1, Math.round(col.scrollTop/ROW)));
+function markWheel(){ [[hCol,colIdx(hCol,HV.length)],[mCol,colIdx(mCol,MV.length)]].forEach(([c,i]) => [...c.children].forEach((el,j) => el.classList.toggle('on', i===j))); }
+function setWheel(total){ const t = clampEst(total); hCol.scrollTop = Math.floor(t/60)*ROW; mCol.scrollTop = ((t%60)/5)*ROW; est.value = t; markWheel(); validate(); }
+function readWheel(){ const raw = HV[colIdx(hCol,HV.length)]*60 + MV[colIdx(mCol,MV.length)], t = clampEst(raw); est.value = t; markWheel(); validate(); if(t !== raw) setWheel(t); }
+let wheelT; [hCol, mCol].forEach(c => { c.addEventListener('scroll', () => { markWheel(); clearTimeout(wheelT); wheelT = setTimeout(readWheel, 90); }, {passive:true});
+  c.addEventListener('keydown', e => { if(e.key==='ArrowUp'||e.key==='ArrowDown'){ e.preventDefault(); c.scrollBy({top:(e.key==='ArrowUp'?-ROW:ROW), behavior:'smooth'}); } }); });
+requestAnimationFrame(() => setWheel(5));
+title.addEventListener('input', validate);
 title.addEventListener('input', syncHalf);
 validate(); syncHalf();
 $('addForm').addEventListener('submit', ev => {
@@ -1065,7 +1070,7 @@ $('addForm').addEventListener('submit', ev => {
   const t = title.value.trim(), m = clampEst(est.value);
   if(!t || !(m>0)) return;
   addTask(t, m, halfBox.checked ? 'second' : 'first');
-  title.value = ''; est.value = 5; validate(); syncHalf(); title.focus();
+  title.value = ''; setWheel(5); validate(); syncHalf(); title.focus();
 });
 $('gChips').replaceChildren(...['17:00','17:30','18:00','18:30','19:00'].map(t => h('button',{class:'chip', type:'button', onclick:()=>{ $('g-time').value = t; }}, clock(hhmmToTs(t)))));
 $('goalForm').addEventListener('submit', ev => { ev.preventDefault(); const v = $('g-time').value; if(v) saveGoal(v); });
