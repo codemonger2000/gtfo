@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Crect width=%22200%22 height=%22200%22 rx=%2226%22 fill=%22%233a7a2c%22/%3E%3Crect x=%227%22 y=%227%22 width=%22186%22 height=%22186%22 rx=%2220%22 fill=%22none%22 stroke=%22%235f9b4f%22 stroke-width=%223%22/%3E%3Cg transform=%22translate%286 4%29%22%3E%3Cg fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2278%22 cy=%2244%22 r=%2211%22 stroke=%22none%22/%3E%3Cg fill=%22none%22 stroke-width=%2211%22%3E%3Cpath d=%22M70 62 L58 88%22/%3E%3Cpath d=%22M68 64 L52 66 L46 80%22/%3E%3Cpath d=%22M68 64 L86 72 L98 70%22/%3E%3Cpath d=%22M58 88 L46 106 L30 106%22/%3E%3Cpath d=%22M58 88 L74 100 L74 124%22/%3E%3C/g%3E%3C/g%3E%3Cpath fill=%22%23fff%22 d=%22M112 74h34V56l32 24-32 24V86h-34z%22/%3E%3C/g%3E%3C/svg%3E">
 <title>GTFO: close tasks early and leave</title>
 <meta name="claude:search" content="GTFO, a simple daily task planner built to close tasks early and leave.  You add each task with a time estimate and whether it is due in the first or second half of the day, and it ranks what to do first. A ring-dial countdown timer, styled like a kitchen timer, shows the task number and time left, sounds an alarm when time is up, and only then allows a 10 minute extension. Warm paper and ink look with a day timeline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -276,8 +275,20 @@ body.floatmode .modal{display:none}
 .gcard{width:100%;max-width:400px;padding:32px;display:grid;gap:16px;box-shadow:0 16px 48px rgba(31,27,22,.25)}
 .gcard h2{margin:0;font:400 28px/32px var(--sans);letter-spacing:-.02em}
 .gcard p{margin:0;color:var(--ink2)}
-.gtime{font:400 40px/48px var(--mono);height:72px;text-align:center;letter-spacing:-.02em}
-.gact{margin-top:8px;justify-content:space-between}
+.gcard{position:relative}
+.gclose{position:absolute;top:16px;right:16px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--ink2);display:grid;place-items:center;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.gclose:hover{background:var(--raised);color:var(--ink)}
+.gclose .i,.gclose svg{width:20px;height:20px}
+.gwheel{position:relative;display:flex;align-items:center;justify-content:center;gap:0;width:252px;height:132px;margin:8px auto;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.gwheel::before{content:"";position:absolute;left:0;right:0;top:44px;height:44px;border-radius:12px;background:var(--raised);border:1px solid var(--line);box-sizing:border-box}
+.gcol{position:relative;z-index:1;flex:none;width:76px;height:132px;overflow-y:auto;padding:44px 0;box-sizing:border-box;scroll-snap-type:y mandatory;scrollbar-width:none;outline:none;overscroll-behavior:contain}
+.gcol::-webkit-scrollbar{display:none}
+.gi{display:block;width:100%;height:44px;scroll-snap-align:center;border:0;background:transparent;padding:0;text-align:center;font:400 28px/44px var(--mono);color:var(--ink3);cursor:pointer;transition:color .15s var(--ease)}
+.gi.on{color:var(--ink);font-weight:500}
+.gsep{position:relative;z-index:1;width:24px;text-align:center;font:500 28px/44px var(--mono);color:var(--ink);flex:none}
+.gcol:focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:12px}
+.gcard h2{padding-right:40px}
+.gcard .gset{width:100%;height:56px;font-size:16px;font-weight:500;border-radius:14px}
 .goalbtn{border:0;background:transparent;padding:0;font:inherit;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease)}
 /* first / second half: segmented control */
 .c-head .half-sw{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:0;width:184px;height:28px;margin-left:4px;padding:2px;border-radius:9px;background:var(--raised);border:1px solid var(--line);box-sizing:border-box}
@@ -305,30 +316,14 @@ body.floatmode .modal{display:none}
   h1{font-size:36px;line-height:36px}
 }
 @media(max-width:520px){.task{gap:12px;padding:20px 16px 20px 12px}.task .tt{font-size:22px;line-height:28px}.start{width:64px;height:64px;font-size:13px}.cap{width:100%}form.add{padding:16px;gap:12px}.wheel{width:84px}.wi{padding-right:32px}.wu{right:6px}}
-.logo{display:block;width:64px;height:64px;margin-bottom:20px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
-@media(max-width:520px){.logo{width:52px;height:52px;margin-bottom:12px}}
 </style>
 </head>
 <body>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","notifications"]}</script>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gtfo-logo" viewBox="0 0 200 200"><rect width="200" height="200" rx="26" fill="#3a7a2c"/>
-<rect x="7" y="7" width="186" height="186" rx="20" fill="none" stroke="#5f9b4f" stroke-width="3"/>
-<g transform="translate(6 -16)"><g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-<circle cx="78" cy="44" r="11" stroke="none"/>
-<g fill="none" stroke-width="11">
-<path d="M70 62 L58 88"/>
-<path d="M68 64 L52 66 L46 80"/>
-<path d="M68 64 L86 72 L98 70"/>
-<path d="M58 88 L46 106 L30 106"/>
-<path d="M58 88 L74 100 L74 124"/>
-</g></g>
-<path fill="#fff" d="M112 74h34V56l32 24-32 24V86h-34z"/></g>
-<text x="100" y="172" text-anchor="middle" fill="#fff" font-family="'Archivo Black','Arial Black',Impact,'Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="50" textLength="150" lengthAdjust="spacingAndGlyphs">GTFO</text></symbol></svg>
 <div class="shell" id="app">
   <header class="top">
     <div class="head-l">
-      <svg class="logo" role="img" aria-label="GTFO"><use href="#gtfo-logo"/></svg>
       <div class="dow" id="dow"></div>
       <div class="date" id="date"></div>
     </div>
@@ -391,14 +386,17 @@ body.floatmode .modal{display:none}
 
 <div class="modal hide" id="goalModal" role="dialog" aria-modal="true" aria-labelledby="goalTitle">
   <form class="panel gcard" id="goalForm" autocomplete="off">
+    <button class="gclose" type="button" id="goalSkip" aria-label="Close"><span class="i"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
     <h2 id="goalTitle">When do you want to GTFO today?</h2>
     <p>Pick the time you are walking out of the office. Your day gets planned against it.</p>
-    <input class="title-in gtime" id="g-time" type="time" required value="18:00" aria-label="Out time">
-    <div class="chips" id="gChips"></div>
-    <div class="row gact">
-      <button class="primary" type="submit">Set goal</button>
-      <button class="link" type="button" id="goalSkip">Not now</button>
+    <input type="hidden" id="g-time" value="18:00">
+    <div class="gwheel" role="group" aria-label="Out time">
+      <div class="gcol" id="gw-h" tabindex="0" role="group" aria-label="Hour"></div>
+      <span class="gsep">:</span>
+      <div class="gcol" id="gw-m" tabindex="0" role="group" aria-label="Minutes"></div>
+      <div class="gcol" id="gw-p" tabindex="0" role="group" aria-label="AM or PM"></div>
     </div>
+    <button class="primary gset" type="submit">Set goal</button>
   </form>
 </div>
 
@@ -467,10 +465,20 @@ function saveGoal(time){
 }
 function openGoal(){
   const g = $('g-time'); g.value = (goal && goal.time) || LS.get('dt.lastGoal','18:00');
-  $('goalSkip').classList.toggle('hide', false);
   $('goalModal').classList.remove('hide');
-  setTimeout(() => g.focus(), 30);
+  requestAnimationFrame(() => setGoalWheel(g.value));
 }
+/* out-time wheel: hour (1-12), minutes (5-min steps), AM/PM. #g-time holds HH:MM. */
+const GR = 44, GH = Array.from({length:12},(_, i)=>i+1), GM = Array.from({length:12},(_, i)=>i*5), GP = ['AM','PM'];
+const gCols = [[$('gw-h'),GH,v=>String(v)],[$('gw-m'),GM,v=>String(v).padStart(2,'0')],[$('gw-p'),GP,v=>v]];
+gCols.forEach(([col,vals,fmt]) => col.replaceChildren(...vals.map((v,i) => h('button',{type:'button', tabindex:'-1', class:'gi', onclick:()=>col.scrollTo({top:i*GR, behavior:'smooth'})}, fmt(v)))));
+const gIdx = (col,n) => Math.max(0, Math.min(n-1, Math.round(col.scrollTop/GR)));
+function gMark(){ gCols.forEach(([col,vals]) => { const i = gIdx(col,vals.length); [...col.children].forEach((el,j) => el.classList.toggle('on', i===j)); }); }
+function gRead(){ const hh = GH[gIdx(gCols[0][0],12)], mm = GM[gIdx(gCols[1][0],12)], pm = gIdx(gCols[2][0],2)===1; $('g-time').value = String((hh%12)+(pm?12:0)).padStart(2,'0')+':'+String(mm).padStart(2,'0'); gMark(); }
+function setGoalWheel(hm){ const [H,M] = String(hm).split(':').map(Number); const h12 = (H%12)||12, m5 = Math.min(11, Math.round(M/5));
+  gCols[0][0].scrollTop = (h12-1)*GR; gCols[1][0].scrollTop = m5*GR; gCols[2][0].scrollTop = (H>=12?1:0)*GR; gMark(); }
+let gT; gCols.forEach(([col]) => { col.addEventListener('scroll', () => { gMark(); clearTimeout(gT); gT = setTimeout(gRead, 90); }, {passive:true});
+  col.addEventListener('keydown', e => { if(e.key==='ArrowUp'||e.key==='ArrowDown'){ e.preventDefault(); col.scrollBy({top:(e.key==='ArrowUp'?-GR:GR), behavior:'smooth'}); } }); });
 function closeGoal(){ $('goalModal').classList.add('hide'); }
 function maybePrompt(){ if(goalReady) return; goalReady = true; if(!goal && !isFloat()) openGoal(); }
 function dropBank(){
@@ -1124,7 +1132,6 @@ $('addForm').addEventListener('submit', ev => {
   addTask(t, m, halfBox.checked ? 'second' : 'first');
   title.value = ''; setWheel(5); validate(); syncHalf(); title.focus();
 });
-$('gChips').replaceChildren(...['17:00','17:30','18:00','18:30','19:00'].map(t => h('button',{class:'chip', type:'button', onclick:()=>{ $('g-time').value = t; }}, clock(hhmmToTs(t)))));
 $('goalForm').addEventListener('submit', ev => { ev.preventDefault(); const v = $('g-time').value; if(v) saveGoal(v); });
 $('goalSkip').addEventListener('click', closeGoal);
 addEventListener('keydown', e => { if(e.key==='Escape' && !$('goalModal').classList.contains('hide')) closeGoal(); });
