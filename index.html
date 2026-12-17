@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Crect width=%22200%22 height=%22200%22 rx=%2226%22 fill=%22%233a7a2c%22/%3E%3Crect x=%227%22 y=%227%22 width=%22186%22 height=%22186%22 rx=%2220%22 fill=%22none%22 stroke=%22%235f9b4f%22 stroke-width=%223%22/%3E%3Cg transform=%22translate%286 4%29%22%3E%3Cg fill=%22%23fff%22 stroke=%22%23fff%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2278%22 cy=%2244%22 r=%2211%22 stroke=%22none%22/%3E%3Cg fill=%22none%22 stroke-width=%2211%22%3E%3Cpath d=%22M70 62 L58 88%22/%3E%3Cpath d=%22M68 64 L52 66 L46 80%22/%3E%3Cpath d=%22M68 64 L86 72 L98 70%22/%3E%3Cpath d=%22M58 88 L46 106 L30 106%22/%3E%3Cpath d=%22M58 88 L74 100 L74 124%22/%3E%3C/g%3E%3C/g%3E%3Cpath fill=%22%23fff%22 d=%22M112 74h34V56l32 24-32 24V86h-34z%22/%3E%3C/g%3E%3C/svg%3E">
 <title>GTFO: close tasks early and leave</title>
 <meta name="claude:search" content="GTFO, a simple daily task planner built to close tasks early and leave.  You add each task with a time estimate and whether it is due in the first or second half of the day, and it ranks what to do first. A ring-dial countdown timer, styled like a kitchen timer, shows the task number and time left, sounds an alarm when time is up, and only then allows a 10 minute extension. Warm paper and ink look with a day timeline.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -280,14 +281,30 @@ body.floatmode .modal{display:none}
   h1{font-size:36px;line-height:36px}
 }
 @media(max-width:520px){.task{gap:12px;padding:20px 16px 20px 12px}.task .tt{font-size:22px;line-height:28px}.start{width:64px;height:64px;font-size:13px}.cap{width:100%}.wheel{width:120px}.wu{display:none}.wi{padding-right:0;text-align:center}.c-body{gap:12px}form.add{padding:20px}}
+.logo{display:block;width:64px;height:64px;margin-bottom:20px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12))}
+@media(max-width:520px){.logo{width:52px;height:52px;margin-bottom:12px}}
 </style>
 </head>
 <body>
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","notifications"]}</script>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="gtfo-logo" viewBox="0 0 200 200"><rect width="200" height="200" rx="26" fill="#3a7a2c"/>
+<rect x="7" y="7" width="186" height="186" rx="20" fill="none" stroke="#5f9b4f" stroke-width="3"/>
+<g transform="translate(6 -16)"><g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="78" cy="44" r="11" stroke="none"/>
+<g fill="none" stroke-width="11">
+<path d="M70 62 L58 88"/>
+<path d="M68 64 L52 66 L46 80"/>
+<path d="M68 64 L86 72 L98 70"/>
+<path d="M58 88 L46 106 L30 106"/>
+<path d="M58 88 L74 100 L74 124"/>
+</g></g>
+<path fill="#fff" d="M112 74h34V56l32 24-32 24V86h-34z"/></g>
+<text x="100" y="172" text-anchor="middle" fill="#fff" font-family="'Archivo Black','Arial Black',Impact,'Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="50" textLength="150" lengthAdjust="spacingAndGlyphs">GTFO</text></symbol></svg>
 <div class="shell" id="app">
   <header class="top">
     <div class="head-l">
+      <svg class="logo" role="img" aria-label="GTFO"><use href="#gtfo-logo"/></svg>
       <div class="dow" id="dow"></div>
       <div class="date" id="date"></div>
     </div>
