@@ -962,7 +962,7 @@ function render(){
       const hot = t.due || t.half==='first';
       const status = t.pausedAt ? 'Paused' : 'Running';
       const tags = [
-        live ? h('span',{class:'tag live'+(t.pausedAt ? ' paused' : ''), 'data-rem':t.id}, status+' · '+mmss(remMs(t))+' left') : null,
+        (live && t.pausedAt) ? h('span',{class:'tag live'+(t.pausedAt ? ' paused' : ''), 'data-rem':t.id}, status+' · '+mmss(remMs(t))+' left') : null,
         hot ? h('span',{class:'tag hot'+(x.late ? ' late' : '')}, icon('chev'), t.due ? 'Due '+clock(t.due) : 'First half') : null,
         h('span',{class:'tag'}, t.est+' min'),
         !hot ? h('span',{class:'tag'}, 'Second half') : null,
