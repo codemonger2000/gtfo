@@ -269,6 +269,17 @@ body.floatmode .modal{display:none}
 .gtime{font:400 40px/48px var(--mono);height:72px;text-align:center;letter-spacing:-.02em}
 .gact{margin-top:8px;justify-content:space-between}
 .goalbtn{border:0;background:transparent;padding:0;font:inherit;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;transition:text-decoration-color .15s var(--ease)}
+/* first / second half: segmented control */
+.c-head .half-sw{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:0;width:184px;height:28px;margin-left:4px;padding:2px;border-radius:9px;background:var(--raised);border:1px solid var(--line);box-sizing:border-box}
+.c-head .half-sw::before{content:"";position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:var(--ink);transition:transform .22s var(--ease)}
+.c-head .half-sw:has(input:checked)::before{transform:translateX(100%)}
+.c-head .track{display:none}
+.c-head .hl{position:relative;z-index:1;height:100%;padding:0;border-radius:7px;font:500 12px/22px var(--sans);color:var(--ink2);text-align:center;white-space:nowrap;transition:color .2s var(--ease)}
+.c-head .half-sw:not(:has(input:checked)) #hl-first,.c-head .half-sw:has(input:checked) #hl-second{color:var(--on-ink);font-weight:500}
+.c-head .half-sw:has(input:checked) #hl-first,.c-head .half-sw:not(:has(input:checked)) #hl-second{color:var(--ink2);font-weight:500}
+.c-head .half-sw:has(:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.c-head .hl:focus-visible{outline:none}
+.calib{margin:0 auto 12px 12px;font:400 12px/20px var(--mono);color:var(--ink3)}
 .goalbtn:hover{text-decoration-color:var(--ink)}
 .goalbtn.over{color:var(--alarm)}
 .d-goal{top:16px;height:52px;width:0;border-left:2px solid var(--ink)}
@@ -327,7 +338,7 @@ body.floatmode .modal{display:none}
     </section>
 
         <section>
-      <div class="sec-row"><h2 class="sec" id="queueHead">Order for today</h2><button class="link hide" id="resetOrder" type="button">Reset to suggested</button></div>
+      <div class="sec-row"><h2 class="sec" id="queueHead">Order for today</h2><span class="calib hide" id="calib"></span><button class="link hide" id="resetOrder" type="button">Reset to suggested</button></div>
       <ul class="list panel" id="queue"></ul>
     </section>
 
@@ -478,8 +489,17 @@ const effDeadline = t => t.pausedAt ? t.deadlineAt + (Date.now() - t.pausedAt) :
 const todayTasks = () => all().filter(t => t.day===dayKey());
 function splitTs(){ const d = new Date(); d.setHours(splitHour,0,0,0); return d.getTime(); }
 
-/* Priority: first-half before second-half; inside a half, shortest first. */
-const cmpAuto = (a,b) => (a.half==='first' ? 0 : 1) - (b.half==='first' ? 0 : 1) || a.est - b.est || a.n - b.n;
+/* What the schedule has learned: how long your finished tasks really took against their estimates.
+   The median of the last 20 sets a pad (0.7x to 2x) used only for planning. Timers keep each task's own estimate. */
+function calib(){
+  const d = all().filter(t => t.status==='done' && t.spentMs > 0 && t.est > 0).sort((a,b) => (b.doneAt||0) - (a.doneAt||0)).slice(0,20);
+  if(d.length < 3) return {r:1, n:d.length};
+  const rs = d.map(t => t.spentMs/60000/t.est).sort((a,b) => a-b);
+  return {r:Math.max(0.7, Math.min(2, rs[Math.floor(rs.length/2)])), n:d.length};
+}
+const planMin = t => t.est * calib().r;
+/* Priority: first-half before second-half; inside a half, shortest first; same length: added earlier first. */
+const cmpAuto = (a,b) => (a.half==='first' ? 0 : 1) - (b.half==='first' ? 0 : 1) || a.est - b.est || (a.createdAt||0) - (b.createdAt||0) || a.n - b.n;
 const inList = t => t.status==='running' || (t.day===dayKey() && t.status==='todo');
 /* Deadlines typed into a task title ("deck by 11:45 PM", "call at 5pm", "within 45 min", "by EOD").
    The title is read as you type. No extra fields. */
@@ -517,9 +537,9 @@ function autoSort(list){
   while(rest.length){
     const d = rest.slice().sort(cmpAuto)[0];
     let pick = d;
-    const forced = rest.filter(x => x!==d && x.due && cursor + (d.est + x.est)*60000 > x.due);
-    if(forced.length) pick = forced.sort((a,b) => (a.due - a.est*60000) - (b.due - b.est*60000))[0];
-    out.push(pick); rest.splice(rest.indexOf(pick), 1); cursor += pick.est*60000;
+    const forced = rest.filter(x => x!==d && x.due && cursor + (planMin(d) + planMin(x))*60000 > x.due);
+    if(forced.length) pick = forced.sort((a,b) => (a.due - planMin(a)*60000) - (b.due - planMin(b)*60000))[0];
+    out.push(pick); rest.splice(rest.indexOf(pick), 1); cursor += planMin(pick)*60000;
   }
   return out;
 }
@@ -538,7 +558,7 @@ function planAll(){
   return ordered().map(t => {
     const start = cursor;
     if(t.status==='running'){ cursor += Math.max(0, remMs(t)); return {t, start, end:cursor, kind:'run'}; }
-    cursor += t.est*60000;
+    cursor += planMin(t)*60000;
     return {t, start, end:cursor, kind:'todo', late: t.due ? cursor > t.due : (t.half==='first' && cursor > cut)};
   });
 }
@@ -907,6 +927,10 @@ function render(){
                 : h('button',{class:'goalbtn', type:'button', onclick:openGoal}, 'Set your out time');
     })()));
 
+  const cb = calib(), cEl = $('calib');
+  const pct = Math.round((cb.r-1)*100);
+  cEl.classList.toggle('hide', Math.abs(pct) < 10);
+  cEl.textContent = (pct>0 ? 'You run '+pct+'% over' : 'You run '+(-pct)+'% under')+' your estimates, so the plan allows for it';
   // banners
   const bn = [];
   const stale = all().filter(t => t.day!==dayKey() && t.status==='todo');
@@ -918,7 +942,7 @@ function render(){
   }
   const firstQ = q.filter(x => x.t.half==='first');
   if(firstQ.length){
-    const need = firstQ.reduce((s,x) => s + x.t.est, 0) + (startedAll().reduce((s,t) => s + Math.max(0, remMs(t))/60000, 0));
+    const need = firstQ.reduce((s,x) => s + planMin(x.t), 0) + (startedAll().reduce((s,t) => s + Math.max(0, remMs(t))/60000, 0));
     const avail = (splitTs() - Date.now())/60000;
     if(avail <= 0) bn.push(h('div',{class:'banner'}, h('span',{}, `The first half is over and ${firstQ.length} first-half task${firstQ.length>1?'s are':' is'} still open. They stay at the top.`)));
     else if(need > avail) bn.push(h('div',{class:'banner'}, h('span',{}, 'First-half tasks need ', h('b',{}, fmtMin(need)), ' but only ', h('b',{}, fmtMin(avail)), ` is left until ${clock(splitTs())}. Consider moving one to the second half.`)));
