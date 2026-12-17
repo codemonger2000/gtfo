@@ -79,16 +79,29 @@ form.add{padding:20px;display:grid;gap:16px}
 .chip{height:32px;padding:0 12px;border:1px solid var(--line);background:transparent;border-radius:8px;font:400 12px/16px var(--mono);color:var(--ink2);transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease)}
 .chip:hover{border-color:var(--ink);color:var(--ink)}
 .chip.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
-.step{display:inline-flex;align-items:center;height:44px;border:1px solid var(--line);background:var(--raised);border-radius:10px;overflow:hidden}
-.step button{width:44px;height:100%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink);transition:background-color .15s var(--ease)}
+.step{display:inline-flex;align-items:center;height:36px;border:1px solid var(--line);background:var(--raised);border-radius:10px;overflow:hidden}
+.step button{width:36px;height:100%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink);transition:background-color .15s var(--ease)}
 .step button:hover{background:var(--card)}
 .step button:active{background:var(--line)}
-.step-v{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:112px;height:100%;padding:0 8px;border-left:1px solid var(--line);border-right:1px solid var(--line);align-items:center}
-.step-v input{width:48px;border:0;background:transparent;outline:none;text-align:right;font:500 16px/20px var(--mono);-moz-appearance:textfield;appearance:textfield}
+.step-v{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:96px;height:100%;padding:0 8px;border-left:1px solid var(--line);border-right:1px solid var(--line);align-items:center}
+.step-v input{width:44px;border:0;background:transparent;outline:none;text-align:right;font:500 14px/20px var(--mono);-moz-appearance:textfield;appearance:textfield}
 .step-v input::-webkit-outer-spin-button,.step-v input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .step:focus-within{border-color:var(--ink)}
-.dueHint:empty{display:none}
-.dueHint{margin-top:-8px;color:var(--accent-ink)}
+.dueHint:empty,.halfHint:empty{display:none}
+form.add{padding:24px 24px 24px 24px;display:block}
+.c-main{display:flex;align-items:center;gap:24px}
+.c-body{flex:1;min-width:0}
+.c-tags{margin-bottom:12px;min-height:36px}
+.c-title{display:block;width:100%;border:0;background:transparent;outline:none;padding:0;font:400 26px/32px var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.c-title::placeholder{color:var(--ink3)}
+form.add:focus-within{border-color:var(--ink)}
+.start.add:disabled{opacity:.25;cursor:not-allowed}
+.start.add:disabled:hover{opacity:.25}
+.c-tags .half-sw{height:36px;gap:8px}
+.c-tags .hl{font-size:13px}
+.c-tags .track{width:40px;height:24px}
+.c-tags .track::after{top:3px;left:3px;width:18px;height:18px}
+.c-tags .half-sw input:checked + .track::after{transform:translateX(16px)}
 .duetag{color:var(--accent-ink);font-weight:500}
 .hint{font:400 12px/16px var(--mono);color:var(--ink3)}
 .est-in-old{width:72px;height:32px;border:1px solid var(--line);background:var(--raised);border-radius:8px;padding:0 8px;outline:none;font:400 13px/16px var(--mono)}
@@ -289,28 +302,27 @@ body.floatmode .modal{display:none}
     <section>
       <h2 class="sec">New task</h2>
       <form class="panel add" id="addForm" autocomplete="off">
-        <input class="title-in" id="f-title" placeholder="Task, and a deadline if it has one" maxlength="140" aria-label="Task">
-        <div class="hint dueHint" id="dueHint"></div>
-        <div class="row">
-          <span class="cap">Estimate</span>
-          <div class="step" role="group" aria-label="Estimate in minutes">
-            <button type="button" id="est-minus" aria-label="5 minutes less"><span class="i"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span></button>
-            <div class="step-v"><input id="f-est" type="number" min="5" max="720" step="5" value="30" inputmode="numeric" aria-label="Estimate in minutes"><span class="unit">min</span></div>
-            <button type="button" id="est-plus" aria-label="5 minutes more"><span class="i"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+        <div class="c-main">
+          <div class="c-body">
+            <div class="tags c-tags">
+              <div class="step" role="group" aria-label="Estimate in minutes">
+                <button type="button" id="est-minus" aria-label="5 minutes less"><span class="i"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></span></button>
+                <div class="step-v"><input id="f-est" type="number" min="5" max="720" step="5" value="30" inputmode="numeric" aria-label="Estimate in minutes"><span class="unit">min</span></div>
+                <button type="button" id="est-plus" aria-label="5 minutes more"><span class="i"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+              </div>
+              <span class="tag hot dueHint" id="dueHint"></span>
+              <span class="tag halfHint" id="halfHint"></span>
+              <div class="half-sw" id="halfWrap">
+                <button type="button" class="hl" id="hl-first">First half</button>
+                <input type="checkbox" id="half-second" role="switch" aria-label="Second half">
+                <label for="half-second" class="track"></label>
+                <button type="button" class="hl" id="hl-second">Second half</button>
+              </div>
+              <span class="hint" id="estHint"></span>
+            </div>
+            <input class="c-title" id="f-title" placeholder="Task, and by when" maxlength="140" aria-label="Task and deadline">
           </div>
-          <span class="hint" id="estHint"></span>
-        </div>
-        <div class="row">
-          <span class="cap">Due in the</span>
-          <div class="half-sw">
-            <button type="button" class="hl" id="hl-first">First half</button>
-            <input type="checkbox" id="half-second" role="switch" aria-label="Second half">
-            <label for="half-second" class="track"></label>
-            <button type="button" class="hl" id="hl-second">Second half</button>
-          </div>
-          <span class="hint" id="halfHint"></span>
-          <span class="spacer"></span>
-          <button class="primary" id="addBtn" type="submit" disabled>Add task</button>
+          <button class="start add" id="addBtn" type="submit" disabled>add</button>
         </div>
       </form>
     </section>
@@ -1029,11 +1041,12 @@ setInterval(() => { syncHalf(); if(!running()) render(); else renderDay(); }, 30
 const est = $('f-est'), title = $('f-title'), addBtn = $('addBtn'), halfBox = $('half-second');
 function syncHalf(){
   const over = Date.now() >= splitTs(), d = parseDue(title.value);
-  const lock = over || !!d;
   if(over) halfBox.checked = true; else if(d) halfBox.checked = d.ts > splitTs();
-  halfBox.disabled = lock; $('hl-first').disabled = lock; $('hl-second').disabled = lock;
-  $('halfHint').textContent = d ? 'Follows your deadline' : (over ? 'First half ended at '+clock(splitTs())+', so new tasks go to the second half' : '');
+  const locked = over || !!d;
+  halfBox.disabled = locked; $('hl-first').disabled = locked; $('hl-second').disabled = locked;
+  $('halfWrap').classList.toggle('hide', locked);                       // the switch only shows when nothing decides the half for you
   $('dueHint').textContent = d ? 'Due '+clock(d.ts)+(d.ts < Date.now() ? ' (already passed)' : '') : '';
+  $('halfHint').textContent = (!d && over) ? 'Second half. The first half ended at '+clock(splitTs()) : '';
 }
 $('hl-first').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = false; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
 $('hl-second').addEventListener('click', () => { if(!halfBox.disabled){ halfBox.checked = true; halfBox.dispatchEvent(new Event('input',{bubbles:true})); } });
