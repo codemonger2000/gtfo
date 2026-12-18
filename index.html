@@ -468,6 +468,7 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
   .rs-t small{display:block;font:400 11.5px/14px var(--sans);color:var(--ink3)}
   .rs-t small.hot{color:var(--accent)}
   .rs-a{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--ink2);display:grid;place-items:center}
+  .rs-in{width:100%;box-sizing:border-box;height:36px;border:1.5px solid var(--accent);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font:600 15px/20px var(--sans);outline:none}
   .rs-a:disabled{opacity:.25}
   .rs-a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .rs-g{width:40px;height:44px;border:0;background:transparent;color:var(--ink3);display:grid;place-items:center;touch-action:none;cursor:grab}
@@ -1347,7 +1348,16 @@ const openSheet = on => { document.body.classList.toggle('sheet-open', on); if(!
 $('toastBtn').addEventListener('click', doUndo);
 /* reorder sheet */
 const rs = $('rsheet'), gripSvg = '<svg viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.8"/><circle cx="15" cy="6" r="1.8"/><circle cx="9" cy="12" r="1.8"/><circle cx="15" cy="12" r="1.8"/><circle cx="9" cy="18" r="1.8"/><circle cx="15" cy="18" r="1.8"/></svg>';
-const arrow = d => '<svg viewBox="0 0 24 24"><path d="'+(d<0 ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6')+'"/></svg>';
+const penSvg = '<svg viewBox="0 0 24 24"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20zM13.5 7.5l3 3"/></svg>';
+function editName(row, t){
+  const box = row.querySelector('.rs-t'); if(box.querySelector('input')) return;
+  const inp = h('input',{class:'rs-in', type:'text', value:t.title, maxlength:'140', 'aria-label':'Task name'});
+  box.replaceChildren(inp); inp.focus(); inp.select();
+  let done = false;
+  const commit = ok => { if(done) return; done = true; const v = inp.value.trim(); if(ok && v && v !== t.title) save({...T[t.id], title:v}); buildOrder(true); };
+  inp.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); commit(true); } else if(e.key==='Escape'){ e.stopPropagation(); commit(false); } });
+  inp.addEventListener('blur', () => commit(true));
+}
 function openOrder(on){ document.body.classList.toggle('rs-open', on); if(on) buildOrder(); else render(); }
 let rsIds = [];
 function commitOrder(ids){ rsIds = ids; setOrder(ids); buildOrder(true); }
@@ -1359,16 +1369,17 @@ function buildOrder(keep){
     const t = x.t, row = h('div',{class:'rs-row', 'data-id':t.id},
       h('div',{class:'rs-n'}, String(i+1)),
       h('div',{class:'rs-t'}, t.title, h('small',{class:t.due?'hot':''}, (t.status==='running' ? (t.pausedAt?'Paused':'Running')+' \u00B7 ' : '')+(t.due ? 'Due '+clock(t.due)+' \u00B7 ' : '')+t.est+' min')),
-      h('button',{class:'rs-a', type:'button', 'aria-label':'Move up', disabled:i===0, onclick:() => { const a = rsIds.slice(); [a[i-1],a[i]] = [a[i],a[i-1]]; commitOrder(a); }}),
-      h('button',{class:'rs-a', type:'button', 'aria-label':'Move down', disabled:i===pa.length-1, onclick:() => { const a = rsIds.slice(); [a[i+1],a[i]] = [a[i],a[i+1]]; commitOrder(a); }}),
+      h('button',{class:'rs-a', type:'button', 'aria-label':'Edit task name'}),
       h('button',{class:'rs-g', type:'button', 'aria-label':'Drag to move'}));
-    row.children[2].innerHTML = arrow(-1); row.children[3].innerHTML = arrow(1); row.children[4].innerHTML = gripSvg;
-    row.children[4].addEventListener('pointerdown', e => startDrag(e, row, list));
+    const pen = row.children[2], grip = row.children[3];
+    pen.innerHTML = penSvg; grip.innerHTML = gripSvg;
+    grip.addEventListener('pointerdown', e => startDrag(e, row, list));
+    pen.addEventListener('click', () => editName(row, t));
     list.append(row);
   });
   const done = h('button',{type:'button', onclick:() => openOrder(false)}, 'Done');
   rs.append(h('div',{class:'rs-card'}, h('div',{class:'rs-h'}, h('b',{}, 'Reorder tasks'), done),
-    h('div',{class:'rs-sub'}, 'Drag the handle, or use the arrows. The top one is what you do next.'), list));
+    h('div',{class:'rs-sub'}, 'Drag the handle to reorder. The top one is what you do next. Tap the pencil to rename.'), list));
 }
 function startDrag(e, row, list){
   e.preventDefault(); const H = 56, rows = [...list.children], from = rows.indexOf(row), y0 = e.clientY;
