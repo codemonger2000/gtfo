@@ -113,6 +113,14 @@ form.add{padding:20px 24px 32px;display:grid;grid-template-columns:minmax(0,1fr)
 .c-title{display:block;width:100%;border:0;background:transparent;outline:none;padding:0;font:400 26px/32px var(--sans);letter-spacing:-.02em;color:var(--ink)}
 .c-title::placeholder{color:var(--ink3)}
 form.add:focus-within{border-color:var(--ink)}
+.start.add .ok{display:none;place-items:center}
+.start.add .ok svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:26;stroke-dashoffset:26}
+.start.add.flash,.start.add.flash:disabled,.start.add.flash:disabled:hover{opacity:1;background:var(--accent);color:#fff;cursor:default;animation:addPop .45s var(--ease)}
+.start.add.flash .lbl{display:none}.start.add.flash .ok{display:grid}
+.start.add.flash .ok svg{animation:addTick .35s .05s var(--ease) forwards}
+@keyframes addTick{to{stroke-dashoffset:0}}
+@keyframes addPop{0%{transform:scale(.9)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .start.add:disabled{opacity:.25;cursor:not-allowed}
 .start.add:disabled:hover{opacity:.25}
 .duetag{color:var(--accent-ink);font-weight:500}
@@ -273,7 +281,6 @@ details.done[open] summary::after{content:" −"}
 .sync{font:400 12px/16px var(--mono)}
 .hide{display:none!important}
 .modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(31,27,22,.5)}
-body.floatmode .modal{display:none}
 .gcard{width:100%;max-width:400px;padding:32px;display:grid;gap:16px;box-shadow:0 16px 48px rgba(31,27,22,.25)}
 .gcard h2{margin:0;font:400 28px/32px var(--sans);letter-spacing:-.02em}
 .gcard p{margin:0;color:var(--ink2)}
@@ -365,10 +372,21 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
   .deckwrap{display:block;order:-1;margin:0 -16px 8px}
   .shell{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
   .deck{position:relative;width:100%}
-  .vd{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--line),0 18px 40px rgba(31,27,22,.12);overflow:hidden;cursor:pointer;animation:vdIn .4s var(--ease) both;-webkit-tap-highlight-color:transparent}
-  .vd:not(.top){background:var(--card) repeating-radial-gradient(circle at 50% 50%,transparent 0 7px,var(--line) 7px 8px)}
-  .vd.top{cursor:default;box-shadow:0 0 0 1px var(--line),0 24px 56px rgba(31,27,22,.18)}
-  @keyframes vdIn{from{opacity:0;transform:translateX(-50%) translateY(12px) scale(.97)}}
+  .dk-view{position:relative}
+  .dk-scroll{overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .dk-scroll::-webkit-scrollbar{display:none}
+  .dk-stage{position:sticky;top:0;z-index:1;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .dk-snap{scroll-snap-align:start;scroll-snap-stop:normal}
+  .vd{position:absolute;left:50%;top:0;transform-origin:50% 0;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+  .vd-in{position:absolute;inset:0;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--line),0 18px 40px rgba(31,27,22,.14);overflow:hidden;cursor:pointer}
+  .vd.top .vd-in{cursor:default;box-shadow:0 0 0 1px var(--line),0 24px 56px rgba(31,27,22,.2)}
+  .vd-in::before{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 7px,var(--line) 7px 8px);opacity:var(--g,0);pointer-events:none}
+  .vd.holding .vd-in{animation:vdHold .48s linear forwards}
+  @keyframes vdHold{to{transform:scale(.955);box-shadow:0 0 0 3px var(--accent),0 24px 56px rgba(31,27,22,.25)}}
+  .vd-in.flip{animation:vdFlip .78s cubic-bezier(.3,.7,.2,1)}
+  @keyframes vdFlip{0%{transform:perspective(900px) rotateY(0) scale(.955)}45%{transform:perspective(900px) rotateY(180deg) scale(1.05)}100%{transform:perspective(900px) rotateY(360deg) scale(1)}}
+  .vd-face{position:absolute;inset:0;opacity:var(--f,1)}
+  .vd:not(.top) .vd-face{pointer-events:none}
   .vd svg.ring{position:absolute;inset:0;width:100%;height:100%}
   .vd .tick{stroke:var(--ink3);stroke-width:1;opacity:.5}
   .vd .tick.m{opacity:1;stroke-width:1.5}
@@ -378,10 +396,10 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
   .vd .sec{fill:var(--accent)}
   .vd:not(.live) .arc{stroke:var(--line);stroke-dashoffset:0}
   .vd.alarm .arc{stroke:var(--alarm)}.vd.alarm .tick.on{stroke:var(--alarm)}.vd.alarm .sec{fill:var(--alarm)}
-  .vd.paused .arc,.vd.paused .sec{stroke:var(--ink3)}.vd.paused .sec{fill:var(--ink3)}
+  .vd.paused .arc{stroke:var(--ink3)}.vd.paused .sec{fill:var(--ink3)}
   .vd-title{position:absolute;left:15%;right:15%;top:16%;text-align:center;font:700 22px/26px var(--sans);letter-spacing:-.03em;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
   .vd-ctl{position:absolute;left:0;right:0;top:37%;display:flex;align-items:center;justify-content:center;gap:20px}
-  .vd-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink3);background:transparent;color:var(--ink);display:grid;place-items:center;font:500 12px/1 var(--mono);transition:transform .15s var(--ease),background-color .15s var(--ease)}
+  .vd-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink3);background:transparent;color:var(--ink);display:grid;place-items:center;font:500 12px/1 var(--mono);transition:transform .15s var(--ease)}
   .vd-btn:active{transform:scale(.94)}
   .vd-btn.off{visibility:hidden}
   .vd-btn .i,.vd-btn .i svg{width:20px;height:20px}
@@ -397,15 +415,20 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
   .vd-meta .tag{height:24px;font-size:12px;padding:0 8px}
   .vd-more{position:absolute;left:50%;top:84%;transform:translateX(-50%);height:28px;padding:0 14px;border:0;background:transparent;color:var(--ink3);font:600 18px/20px var(--sans);letter-spacing:.1em}
   .vd-more.del{font:500 12px/16px var(--sans);letter-spacing:0;color:var(--alarm);background:var(--raised);border-radius:8px}
-  .vd-low{position:absolute;left:21%;right:21%;bottom:26px;text-align:center}
+  .vd-low{position:absolute;left:21%;right:21%;bottom:26px;text-align:center;opacity:var(--l,0)}
   .vd-low b{display:block;font:700 15px/18px var(--sans);letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .vd-low span{display:block;margin-top:2px;font:400 11px/14px var(--mono);color:var(--ink2)}
   .vd-low span.hot{color:var(--accent-ink)}
   .deck-empty{text-align:center;color:var(--ink2);padding:56px 32px;font:400 15px/22px var(--sans)}
   .deck-empty b{display:block;color:var(--ink);font:700 28px/32px var(--sans);letter-spacing:-.03em;margin-bottom:8px}
   .deck .warnbar{margin:0 16px 16px}
-  .deck-more{position:absolute;left:0;right:0;text-align:center;font:400 12px/16px var(--mono);color:var(--ink3)}
-
+  /* position rail */
+  .dk-rail{position:absolute;right:10px;top:8px;width:26px;z-index:3;pointer-events:none}
+  .dk-rail .m{position:absolute;right:0;height:2px;width:10px;border-radius:1px;background:var(--ink3);opacity:.45;transform:translateY(-1px)}
+  .dk-rail .m.run{background:var(--accent);opacity:.9;width:14px}
+  .dk-thumb{position:absolute;right:-2px;width:24px;height:4px;border-radius:2px;background:var(--ink);transform:translateY(-2px)}
+  .dk-pos{position:absolute;right:0;top:-6px;transform:translateY(-100%);font:500 11px/14px var(--mono);color:var(--ink2);white-space:nowrap}
+  .dk-hint{text-align:center;font:400 12px/16px var(--mono);color:var(--ink3);margin-top:4px}
   /* dock */
   .dock{display:block;position:fixed;left:0;right:0;bottom:0;height:calc(120px + env(safe-area-inset-bottom));z-index:50;pointer-events:none}
   .dock-bg{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;fill:var(--dock);filter:drop-shadow(0 -6px 18px rgba(0,0,0,.12))}
@@ -429,7 +452,7 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
 </style>
 </head>
 <body>
-<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","notifications"]}</script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 
 <div class="shell" id="app">
   <header class="top">
@@ -469,7 +492,7 @@ button,.start,.wcol,.gcol{touch-action:manipulation;-webkit-tap-highlight-color:
           <div class="wcol" id="w-m" tabindex="0" role="group" aria-label="Minutes"></div>
           <span class="wu">min</span>
         </div>
-        <button class="start add" id="addBtn" type="submit" disabled>add</button>
+        <button class="start add" id="addBtn" type="submit" disabled><span class="lbl">add</span><span class="ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></button><span class="sr" id="addLive" role="status" aria-live="polite"></span>
       </form>
     </section>
 
@@ -756,104 +779,14 @@ function setAlarm(on, t){
   } else { clearInterval(alarmTimer); alarmTimer = null; }
 }
 
-/* ---------- desktop app (floating corner window) ---------- */
+/* ---------- desktop app (notifications only) ---------- */
 let desktop = null;
 function notify(body){
   (async () => { try{
     if(desktop?.notification && await desktop.permissions.state('notifications')==='granted') await desktop.notification.show({body});
   }catch{} })();
 }
-const FULL_OPTS  = {frame:true,  alwaysOnTop:false, resizable:true, width:1120, height:800, minWidth:420, minHeight:520};
-const FLOAT_OPTS = {frame:false, alwaysOnTop:true,  resizable:false, hasShadow:true, dragHeight:0, width:268, height:144, minWidth:200, minHeight:100, maxWidth:420, maxHeight:300};
-async function setWindowMode(mode){
-  if(!desktop?.window) return false;
-  try{
-    if(mode==='float' && await desktop.permissions.state('overlay')==='prompt') await desktop.permissions.request(['overlay']);
-    if(mode==='float' && await desktop.permissions.state('overlay')!=='granted') return false;
-    LS.set('dt.mode', mode);
-    const r = await desktop.window.setOptions(mode==='float' ? FLOAT_OPTS : FULL_OPTS);
-    if(!r.reloading){
-      await desktop.window.place(mode==='float' ? {anchor:'bottom_right', margin:20, width:FLOAT_OPTS.width, height:FLOAT_OPTS.height}
-                                                : {anchor:'center', width:FULL_OPTS.width, height:FULL_OPTS.height});
-      if(mode==='float') desktop.window.setVisibleOnAllWorkspaces?.(true).catch(()=>{});
-      applyMode(); render();
-    }
-    return true;
-  }catch(e){ LS.set('dt.mode','full'); console.warn(e); return false; }
-}
-const isFloat = () => !!desktop?.window && LS.get('dt.mode','full')==='float' && !!running();
-function applyMode(){ document.body.classList.toggle('floatmode', isFloat()); }
-
-/* ---------- floating widget (page corner, PiP window, desktop float) ---------- */
-const WIDGET_CSS = `
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:#1f1b16;font:400 14px/16px Geist,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#f7f4ee;-webkit-font-smoothing:antialiased}
-.widget{--wbg:#1f1b16;background:var(--wbg);color:#f7f4ee;border-radius:16px;padding:12px 16px 16px;display:grid;gap:8px;width:268px;box-shadow:0 8px 24px rgba(31,27,22,.28);border:1px solid rgba(247,244,238,.12);-webkit-app-region:drag;user-select:none}
-.widget.fill{width:100%;height:100%;border-radius:0;border:0;box-shadow:none;align-content:center}
-.widget.pagew{position:fixed;right:24px;bottom:24px;z-index:50}
-.w-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.w-num{font:500 13px/16px "Geist Mono",ui-monospace,Menlo,Consolas,monospace;color:#c9c1b3}
-.w-time{font:500 36px/36px "Geist Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.w-title{font-size:13px;line-height:16px;color:#c9c1b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w-bar{height:3px;background:rgba(247,244,238,.16);border-radius:2px;overflow:hidden}
-.w-bar i{display:block;height:100%;width:100%;background:#ff7a1a;transform-origin:left;border-radius:2px}
-.w-actions{display:flex;gap:8px;-webkit-app-region:no-drag}
-.w-btn{flex:1;height:32px;border:0;border-radius:8px;padding:0 8px;font:500 13px/16px inherit;font-family:inherit;cursor:pointer;background:#f7f4ee;color:#1f1b16}
-.w-btn.ext{background:#fff;color:#d3243b;display:none}
-.widget.paused .w-time{opacity:.5}
-.widget.paused .w-bar i{background:#c9c1b3}
-.widget.alarm{--wbg:#d3243b;border-color:rgba(255,255,255,.3)}
-.widget.alarm .w-num,.widget.alarm .w-title{color:#ffe3dd}
-.widget.alarm .w-time{animation:wb 1s steps(1) infinite}
-.widget.alarm .w-bar i{background:#fff}
-.widget.alarm .w-btn.ext{display:block}
-.widget.alarm .w-btn.done{background:#1f1b16;color:#f7f4ee}
-@keyframes wb{50%{opacity:.4}}
-`;
-const widgets = [];
-function makeWidget(doc, cls){
-  const h = mk(doc);
-  const num = h('div',{class:'w-num'}), time = h('div',{class:'w-time'}), ttl = h('div',{class:'w-title'});
-  const bar = h('i',{});
-  const ext = h('button',{class:'w-btn ext', onclick:extend}, '+10 min');
-  const done = h('button',{class:'w-btn done', onclick:finish}, 'Done');
-  const root = h('div',{class:'widget '+(cls||'')}, h('div',{class:'w-top'}, num, time), ttl, h('div',{class:'w-bar'}, bar), h('div',{class:'w-actions'}, ext, done));
-  const w = {doc, root, update(v){
-    num.textContent = '#'+v.n+(v.flow ? ' · flow' : ''); time.textContent = v.text; time.style.fontSize = v.text.length>5 ? '28px' : '';
-    ttl.textContent = v.alarm ? 'Time is up. Finish it or take 10 more' : (v.paused ? 'Paused · ' : '') + v.title;
-    bar.style.transform = 'scaleX('+(v.alarm ? 1 : v.frac).toFixed(4)+')';
-    root.classList.toggle('alarm', v.alarm); root.classList.toggle('paused', !!v.paused);
-  }};
-  widgets.push(w);
-  return w;
-}
-let pageWidget = null, pipWin = null, pipWidget = null, floatWidget = null;
-
-function ensureWidgets(){
-  const run = running();
-  const wantPage = !!run && !pipWin && !isFloat();
-  if(wantPage && !pageWidget){ pageWidget = makeWidget(document,'pagew'); document.body.append(pageWidget.root); }
-  if(!wantPage && pageWidget){ pageWidget.root.remove(); widgets.splice(widgets.indexOf(pageWidget),1); pageWidget = null; }
-  const wantFloat = isFloat();
-  if(wantFloat && !floatWidget){
-    floatWidget = makeWidget(document,'fill'); floatWidget.root.id = 'floatRoot'; document.body.append(floatWidget.root);
-  }
-  if(!wantFloat && floatWidget){ floatWidget.root.remove(); widgets.splice(widgets.indexOf(floatWidget),1); floatWidget = null; }
-}
-async function openPip(){
-  if(pipWin || !('documentPictureInPicture' in window)) return false;
-  try{
-    pipWin = await documentPictureInPicture.requestWindow({width:292, height:164});
-    const s = pipWin.document.createElement('style'); s.textContent = WIDGET_CSS; pipWin.document.head.append(s);
-    pipWidget = makeWidget(pipWin.document,'fill'); pipWin.document.body.append(pipWidget.root);
-    pipWin.addEventListener('pagehide', () => {
-      widgets.splice(widgets.indexOf(pipWidget),1); pipWin = null; pipWidget = null; ensureWidgets(); render();
-    });
-    ensureWidgets(); render(); return true;
-  }catch(e){ pipWin = null; return false; }
-}
-function closePip(){ try{ pipWin?.close(); }catch{} }
+const isFloat = () => false;   // no floating timer any more
 
 /* ---------- actions ---------- */
 /* Start-warning: starting a task out of order can push a deadline task later than the plan has it.
@@ -892,8 +825,6 @@ async function startTask(id){
     }
   } else batch.push({...t, status:'running', startedAt:now, winStart:now, deadlineAt:now + t.est*60000, ext:0});
   if(batch.length) saveMany(batch);
-  if(desktop?.window){ if(LS.get('dt.mode','full')!=='float') await setWindowMode('float'); }
-  else if(!pipWin) await openPip();
 }
 /* Flow: finish 3 tasks in a row before their timers go off and the clock runs itself.
    The next task starts automatically with its own estimate. No time is carried over. */
@@ -912,10 +843,6 @@ function finish(){
   if(early && streak() >= 3 && next){
     save({...next, status:'running', startedAt:now, winStart:now, deadlineAt:now + next.est*60000, ext:0, flow:true});
     return;
-  }
-  if(!running()){
-    closePip();
-    if(LS.get('dt.mode','full')==='float'){ LS.set('dt.mode','full'); setWindowMode('full'); }
   }
 }
 function togglePause(){
@@ -938,8 +865,7 @@ function extend(){
 function undoStart(){
   const t = running(); if(!t || t.flow || Date.now()-t.startedAt > 60000) return;
   save({...t, status:'todo', startedAt:null, winStart:null, deadlineAt:null, ext:0, pausedAt:null});
-  setAlarm(false); closePip();
-  if(LS.get('dt.mode','full')==='float'){ LS.set('dt.mode','full'); setWindowMode('full'); }
+  setAlarm(false);
 }
 function addTask(title, est, half){
   const n = Math.max(0, ...todayTasks().map(t => t.n)) + 1;
@@ -1097,9 +1023,6 @@ $('resetOrder').addEventListener('click', resetOrder);
 
 function renderMain(){
   if(dragging) return;
-  applyMode();
-  ensureWidgets();
-  if(isFloat()){ tick(); return; }
 
   const today = todayTasks(), pa = planAll(), q = pa.filter(x => x.kind==='todo'), run = running();
   const doneT = today.filter(t => t.status==='done');
@@ -1143,7 +1066,6 @@ function renderMain(){
   const next = q.length ? q[0].t : null;
   if(run){
     const canUndo = !run.flow && Date.now()-run.startedAt <= 60000;
-    const canPop = ('documentPictureInPicture' in window || desktop?.window) && !pipWin;
     slot.replaceChildren(h('div',{class:'panel timer'+(run.pausedAt ? ' paused' : ''), id:'nowCard'},
       buildDial(run, null),
       h('div',{class:'tmeta'}, `${run.pausedAt ? 'Paused · ' : ''}Estimate ${fmtMin(run.est)}${run.ext ? ' · extended '+run.ext+'×' : ''}`),
@@ -1151,9 +1073,7 @@ function renderMain(){
       h('div',{class:'acts'},
         h('button',{class:'btn ext hide', id:'nowExt', type:'button', onclick:extend}, '+10 min'),
         h('button',{class:'btn go', type:'button', onclick:finish}, 'Mark done')),
-      (canPop || canUndo) ? h('div',{class:'sublinks'},
-        canPop ? h('button',{class:'link', type:'button', onclick:()=> desktop?.window ? setWindowMode('float') : openPip()}, 'Float to corner') : null,
-        canUndo ? h('button',{class:'link', type:'button', onclick:undoStart}, 'Undo start') : null) : null));
+      canUndo ? h('div',{class:'sublinks'}, h('button',{class:'link', type:'button', onclick:undoStart}, 'Undo start')) : null));
   } else {
     slot.replaceChildren(h('div',{class:'panel timer idle', id:'nowCard'},
       buildDial(null, next),
@@ -1221,7 +1141,6 @@ function tickMain(){
   if(!run){
     document.title = baseTitle;
     if(alarmOn) setAlarm(false);
-    if(isFloat() === false && LS.get('dt.mode','full')==='float' && desktop?.window){ LS.set('dt.mode','full'); setWindowMode('full'); }
     return;
   }
   const paused = !!run.pausedAt;
@@ -1230,7 +1149,6 @@ function tickMain(){
   const win = Math.max(1, run.deadlineAt - (run.winStart || run.startedAt));
   const frac = Math.max(0, Math.min(1, rem/win));
   const v = {n:run.n, title:run.title, text, alarm, frac, flow:!!run.flow, paused};
-  widgets.forEach(w => w.update(v));
   const nt = $('nowTime'); if(nt){ nt.textContent = text; nt.classList.toggle('long', text.length>5); }
   startedAll().forEach(t => { const el = document.querySelector('[data-rem="'+t.id+'"]'); if(el){ const r = remMs(t); el.textContent = (t.pausedAt ? 'Paused' : 'Running')+' · '+(r>0 ? mmss(r) : overTime(r))+(r>0 ? ' left' : ''); } });
   const sh = $('secHand');
@@ -1259,71 +1177,116 @@ function discRing(isRun){
   for(let i=0;i<60;i++){ const a = i*6*Math.PI/180, major = i%5===0, r1 = major ? 112 : 117, r2 = 123;
     svg.append(sv('line',{class:'tick'+(major?' m':''), x1:128+Math.sin(a)*r1, y1:128-Math.cos(a)*r1, x2:128+Math.sin(a)*r2, y2:128-Math.cos(a)*r2})); }
   svg.append(sv('circle',{class:'track', cx:128, cy:128, r:100}));
-  svg.append(sv('circle',{class:'arc', id:'dArc', cx:128, cy:128, r:100}));
-  if(isRun){ const g = sv('g',{id:'dSec', style:'transform-origin:128px 128px'}); g.append(sv('circle',{class:'sec', cx:128, cy:11, r:5})); svg.append(g); }
+  svg.append(sv('circle',{class:'arc', cx:128, cy:128, r:100}));
+  if(isRun){ const g = sv('g',{class:'secg', style:'transform-origin:128px 128px'}); g.append(sv('circle',{class:'sec', cx:128, cy:11, r:5})); svg.append(g); }
   return svg;
 }
-function promote(id){ const ids = planAll().map(x => x.t.id); setOrder([id, ...ids.filter(i => i!==id)]); }
+function promote(id){ const ids = planAll().map(x => x.t.id); if(ids[0]===id) return; dkPin = id; setOrder([id, ...ids.filter(i => i!==id)]); }
+
+/* The deck: one vertical scroller drives a continuous position p (0 = first record). Each disc is placed from p,
+   so scrolling riffles through the stack like flipping through records. */
+let dk = {S:330, H:526, N:0, step:110}, dkPin = null, holdT = null, holdFired = false;
+const KS = [1,.89,.78,.67,.56], KO = [1,.85,.68,.45,0];
+const kTop = (k,S) => k===0 ? 0 : S + 78 + (k-1)*56 - S*KS[k];
+function layoutDeck(){
+  const sc = $('dkScroll'); if(!sc) return;
+  const {S,N,step} = dk, p = N>1 ? Math.max(0, Math.min(N-1, sc.scrollTop/step)) : 0;
+  sc.querySelectorAll('.vd').forEach(el => {
+    const i = +el.dataset.i, d = i - p; let top, scale, op, rx = 0;
+    if(d <= -1){ top = -S*.55; scale = 1.05; op = 0; rx = 45; }
+    else if(d < 0){ const u = -d; top = -u*S*.55; scale = 1+u*.05; op = 1-u*1.1; rx = u*45; }
+    else if(d >= 4){ top = kTop(4,S); scale = KS[4]; op = 0; }
+    else { const k = Math.floor(d), f = d-k; top = kTop(k,S)+(kTop(k+1,S)-kTop(k,S))*f; scale = KS[k]+(KS[k+1]-KS[k])*f; op = KO[k]+(KO[k+1]-KO[k])*f; }
+    el.style.transform = 'translate(-50%,'+top.toFixed(1)+'px) '+(rx ? 'perspective(900px) rotateX('+rx.toFixed(1)+'deg) ' : '')+'scale('+scale.toFixed(3)+')';
+    el.style.opacity = Math.max(0,op).toFixed(3);
+    el.style.zIndex = 50 - Math.round(Math.abs(d)*10);
+    const f = Math.max(0, 1 - Math.abs(d)*1.7), l = d>0 ? Math.min(1, Math.max(0, d*1.7-.15)) : 0;
+    el.style.setProperty('--f', f.toFixed(2)); el.style.setProperty('--g', (1-f).toFixed(2)); el.style.setProperty('--l', l.toFixed(2));
+    el.classList.toggle('top', Math.round(p)===i);
+    el.style.pointerEvents = op < .05 ? 'none' : 'auto';
+  });
+  const th = $('dkThumb'), rh = +$('dkRail').dataset.h;
+  if(th){ th.style.top = (N>1 ? p/(N-1)*rh : rh/2).toFixed(1)+'px'; $('dkPos').textContent = (Math.round(p)+1)+' / '+N; }
+}
+function cancelHold(){ clearTimeout(holdT); holdT = null; document.querySelectorAll('.vd.holding').forEach(e => e.classList.remove('holding')); }
+function holdFire(el){
+  holdFired = true; cancelHold();
+  try{ navigator.vibrate?.(24); }catch{}
+  const sc = $('dkScroll'), i = +el.dataset.i, id = el.dataset.id;
+  el.querySelector('.vd-in').classList.add('flip');
+  if(Math.round(sc.scrollTop/dk.step) !== i) sc.scrollTo({top:i*dk.step, behavior:'smooth'});
+  setTimeout(() => { promote(id); }, 820);
+}
 function renderDeck(){
   const wrap = $('deck'); if(!wrap) return;
-  const pa = planAll(), S = Math.min(Math.round(innerWidth*.9), 344), MAX = 5, shown = pa.slice(0, MAX);
+  const pa = planAll(), N = pa.length, S = Math.min(Math.round(innerWidth*.88), 330), H = S + 196, step = 110;
+  const prev = $('dkScroll') ? $('dkScroll').scrollTop : 0;
+  dk = {S, H, N, step};
   wrap.replaceChildren();
   if(warn){ wrap.append(warnBar()); }
-  if(!shown.length){
-    wrap.append(h('div',{class:'deck-empty'}, h('b',{}, 'Nothing yet'), 'Tap the + below to add your first task.'));
-    return;
-  }
-  const box = h('div',{style:'position:relative;height:0'}); wrap.append(box);
-  let bottom = 0;
-  shown.forEach((x,k) => {
-    const t = x.t, live = x.kind==='run', size = Math.round(S*(1 - .11*k));
-    let top, op = Math.max(.35, 1 - .15*k);
-    if(k===0){ top = 0; bottom = size; } else { const b = bottom + (k===1 ? 78 : 56); top = b - size; bottom = b; }
-    const disc = h('div',{class:'vd'+(k===0?' top':''), 'data-id':t.id, style:`width:${size}px;height:${size}px;top:${top}px;z-index:${20-k};opacity:${op}`});
-    if(k===0){
-      const isRun = t.status==='running', paused = !!t.pausedAt, cur = running(), isCur = !!cur && cur.id===t.id;
-      if(isRun) disc.classList.add('live'); if(paused) disc.classList.add('paused');
-      const rem = isRun ? remMs(t) : t.est*60000, txt = rem>0 ? mmss(rem) : overTime(rem);
-      disc.append(discRing(isRun && !paused),
-        h('div',{class:'vd-title'}, t.title),
-        h('div',{class:'vd-ctl'},
-          h('button',{class:'vd-btn'+(isRun && isCur ? '' : ' off'), type:'button', 'aria-label':'Mark done', onclick:finish}, icon('check')),
-          h('button',{class:'vd-play', id:'dPlay', type:'button', 'aria-label': isRun && !paused ? 'Pause' : (isRun ? 'Resume' : 'Start'), onclick:() => (isRun && !paused) ? togglePause() : tryStart(t.id)}, icon(isRun && !paused ? 'pause' : 'play')),
-          h('button',{class:'vd-btn off', id:'dExt', type:'button', 'aria-label':'Add 10 minutes', onclick:extend}, '+10')),
-        h('div',{class:'vd-time'+(txt.length>5 ? ' long' : ''), 'data-dtime':t.id}, txt),
-        h('div',{class:'vd-meta'},
-          t.due ? h('span',{class:'tag hot'+(x.late?' late':'')}, icon('chev'), 'Due '+clock(t.due)) : (t.half==='first' ? h('span',{class:'tag hot'}, icon('chev'), 'First half') : null),
-          h('span',{class:'tag'}, t.est+' min'),
-          paused ? h('span',{class:'tag'}, 'Paused') : null),
-        menuId===t.id ? h('button',{class:'vd-more del', type:'button', onclick:() => { menuId = null; remove(t.id); }}, 'Delete task')
-                      : h('button',{class:'vd-more', type:'button', 'aria-label':'More', onclick:() => { menuId = t.id; renderDeck(); }}, '\u00B7\u00B7\u00B7'));
-    } else {
-      const r = live ? remMs(t) : null;
-      disc.append(h('div',{class:'vd-low', onclick:() => promote(t.id)},
-        h('b',{}, t.title),
-        h('span',{class:t.due ? 'hot' : ''}, t.due ? 'Due '+clock(t.due)+' · '+t.est+' min' : (live ? (t.pausedAt ? 'Paused · ' : 'Running · ')+'' : t.est+' min'), live ? h('em',{'data-dtime':t.id, style:'font-style:normal'}, r>0 ? mmss(r) : overTime(r)) : null)));
-      disc.addEventListener('click', () => promote(t.id));
-    }
-    box.append(disc);
+  if(!N){ wrap.append(h('div',{class:'deck-empty'}, h('b',{}, 'Nothing yet'), 'Tap the + below to add your first task.')); return; }
+  const stage = h('div',{class:'dk-stage', style:`height:${H}px;margin-bottom:-${H}px`});
+  pa.forEach((x,i) => {
+    const t = x.t, live = x.kind==='run', isRun = t.status==='running', paused = !!t.pausedAt, cur = running(), isCur = !!cur && cur.id===t.id;
+    const rem = isRun ? remMs(t) : t.est*60000, txt = rem>0 ? mmss(rem) : overTime(rem);
+    const disc = h('div',{class:'vd'+(isRun ? ' live' : '')+(paused ? ' paused' : ''), 'data-id':t.id, 'data-i':i, style:`width:${S}px;height:${S}px`},
+      h('div',{class:'vd-in'},
+        h('div',{class:'vd-face'},
+          discRing(isRun && !paused),
+          h('div',{class:'vd-title'}, t.title),
+          h('div',{class:'vd-ctl'},
+            h('button',{class:'vd-btn'+(isRun && isCur ? '' : ' off'), type:'button', 'aria-label':'Mark done', onclick:finish}, icon('check')),
+            h('button',{class:'vd-play', type:'button', 'aria-label': isRun && !paused ? 'Pause' : (isRun ? 'Resume' : 'Start'), onclick:() => (isRun && !paused) ? togglePause() : tryStart(t.id)}, icon(isRun && !paused ? 'pause' : 'play')),
+            h('button',{class:'vd-btn off ext', type:'button', 'aria-label':'Add 10 minutes', onclick:extend}, '+10')),
+          h('div',{class:'vd-time'+(txt.length>5 ? ' long' : ''), 'data-dtime':t.id}, txt),
+          h('div',{class:'vd-meta'},
+            t.due ? h('span',{class:'tag hot'+(x.late?' late':'')}, icon('chev'), 'Due '+clock(t.due)) : (t.half==='first' ? h('span',{class:'tag hot'}, icon('chev'), 'First half') : null),
+            h('span',{class:'tag'}, t.est+' min'),
+            paused ? h('span',{class:'tag'}, 'Paused') : null),
+          menuId===t.id ? h('button',{class:'vd-more del', type:'button', onclick:() => { menuId = null; remove(t.id); }}, 'Delete task')
+                        : h('button',{class:'vd-more', type:'button', 'aria-label':'More', onclick:() => { menuId = t.id; renderDeck(); }}, '\u00B7\u00B7\u00B7')),
+        h('div',{class:'vd-low'},
+          h('b',{}, t.title),
+          h('span',{class:t.due ? 'hot' : ''}, t.due ? 'Due '+clock(t.due)+' \u00B7 '+t.est+' min' : (isRun ? (paused ? 'Paused \u00B7 ' : 'Running \u00B7 ') : t.est+' min'), isRun ? h('em',{'data-dtime':t.id, style:'font-style:normal'}, txt) : null))));
+    disc.addEventListener('pointerdown', e => {
+      if(e.target.closest('button')) return;
+      holdFired = false; const el = disc, x0 = e.clientX, y0 = e.clientY;
+      el.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(() => holdFire(el), 480);
+      const mv = ev => { if(Math.abs(ev.clientX-x0) > 10 || Math.abs(ev.clientY-y0) > 10){ cancelHold(); off(); } };
+      const off = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+      const up = () => { cancelHold(); off(); };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    });
+    disc.addEventListener('click', e => { if(holdFired || e.target.closest('button')) { holdFired = false; return; } if(!disc.classList.contains('top')) $('dkScroll').scrollTo({top:i*step, behavior:'smooth'}); });
+    stage.append(disc);
   });
-  const more = pa.length - shown.length;
-  if(more > 0) box.append(h('div',{class:'deck-more', style:`top:${bottom+12}px`}, '+'+more+' more'));
-  box.style.height = (bottom + (more>0 ? 36 : 12))+'px';
+  stage.addEventListener('contextmenu', e => e.preventDefault());
+  const snaps = []; for(let i=0;i<N;i++) snaps.push(h('div',{class:'dk-snap', style:`height:${i===N-1 ? H : step}px`}));
+  const sc = h('div',{class:'dk-scroll', id:'dkScroll', style:`height:${H}px`}, stage, ...snaps);
+  sc.addEventListener('scroll', () => { cancelHold(); requestAnimationFrame(layoutDeck); }, {passive:true});
+  const rh = Math.round(S*.8);
+  const rail = h('div',{class:'dk-rail', id:'dkRail', 'data-h':rh, style:`height:${rh}px`}, h('div',{class:'dk-pos', id:'dkPos'}),
+    ...pa.map((x,i) => h('i',{class:'m'+(x.t.status==='running' ? ' run' : ''), style:`top:${(N>1 ? i/(N-1)*rh : rh/2).toFixed(1)}px`})), h('div',{class:'dk-thumb', id:'dkThumb'}));
+  wrap.append(h('div',{class:'dk-view'}, sc, rail), N>1 ? h('div',{class:'dk-hint'}, 'Scroll to browse \u00B7 hold a disc to make it next') : null);
+  if(dkPin){ const ix = pa.findIndex(x => x.t.id===dkPin); sc.scrollTop = Math.max(0,ix)*step; if(ix===0) dkPin = null; } else sc.scrollTop = prev;
+  layoutDeck();
 }
 function deckTick(){
   if(!$('deck')) return;
-  startedAll().forEach(t => { const el = document.querySelector('[data-dtime="'+t.id+'"]'); if(el){ const r = remMs(t); el.textContent = r>0 ? mmss(r) : overTime(r); el.classList.toggle('long', el.textContent.length>5); } });
-  const d0 = document.querySelector('.vd.top'); if(!d0) return;
-  const t = T[d0.dataset.id]; if(!t || t.status!=='running') return;
-  const paused = !!t.pausedAt, rem = t.deadlineAt - (t.pausedAt || Date.now()), alarm = !paused && rem <= 0;
-  const win = Math.max(1, t.deadlineAt - (t.winStart || t.startedAt)), frac = Math.max(0, Math.min(1, rem/win));
-  const arc = $('dArc'); if(arc) arc.style.strokeDashoffset = String(C*(1 - (alarm ? 1 : frac)));
-  const sh = $('dSec');
-  if(sh && !paused){ const sec = (Date.now()/1000)%60; sh.style.transform = 'rotate('+(sec*6).toFixed(2)+'deg)'; const f = Math.floor(sec);
-    d0.querySelectorAll('.tick').forEach((el,i) => el.classList.toggle('on', i<=f)); }
-  d0.classList.toggle('alarm', alarm); d0.classList.toggle('paused', paused);
-  const pl = $('dPlay'); if(pl) pl.classList.toggle('hide', alarm);
-  const ex = $('dExt'); if(ex) ex.classList.toggle('off', !alarm);
+  startedAll().forEach(t => {
+    const d = document.querySelector('.vd[data-id="'+t.id+'"]'); if(!d) return;
+    const r = remMs(t), txt = r>0 ? mmss(r) : overTime(r);
+    d.querySelectorAll('[data-dtime]').forEach(el => { el.textContent = txt; el.classList.toggle('long', txt.length>5 && el.classList.contains('vd-time')); });
+    const paused = !!t.pausedAt, rem = t.deadlineAt - (t.pausedAt || Date.now()), alarm = !paused && rem <= 0;
+    const win = Math.max(1, t.deadlineAt - (t.winStart || t.startedAt)), frac = Math.max(0, Math.min(1, rem/win));
+    const arc = d.querySelector('.arc'); if(arc) arc.style.strokeDashoffset = String(C*(1 - (alarm ? 1 : frac)));
+    const sh = d.querySelector('.secg');
+    if(sh && !paused){ const sec = (Date.now()/1000)%60; sh.style.transform = 'rotate('+(sec*6).toFixed(2)+'deg)'; const f = Math.floor(sec);
+      d.querySelectorAll('.tick').forEach((el,i) => el.classList.toggle('on', i<=f)); }
+    d.classList.toggle('alarm', alarm); d.classList.toggle('paused', paused);
+    const pl = d.querySelector('.vd-play'); if(pl) pl.classList.toggle('hide', alarm);
+    const ex = d.querySelector('.ext'); if(ex) ex.classList.toggle('off', !alarm);
+  });
 }
 const openSheet = on => { document.body.classList.toggle('sheet-open', on); if(!on) title.blur(); };
 $('plus').addEventListener('click', () => openSheet(!document.body.classList.contains('sheet-open')));
@@ -1364,12 +1327,15 @@ requestAnimationFrame(() => setWheel(5));
 title.addEventListener('input', validate);
 title.addEventListener('input', syncHalf);
 validate(); syncHalf();
+let flashT;
 $('addForm').addEventListener('submit', ev => {
   ev.preventDefault();
   const t = title.value.trim(), m = clampEst(est.value);
   if(!t || !(m>0)) return;
   addTask(t, m, halfBox.checked ? 'second' : 'first');
   title.value = ''; setWheel(5); validate(); syncHalf(); title.focus();
+  addBtn.classList.add('flash'); clearTimeout(flashT); flashT = setTimeout(() => addBtn.classList.remove('flash'), 1100);
+  $('addLive').textContent = 'Added '+t; try{ navigator.vibrate?.(12); }catch{}
 });
 $('goalForm').addEventListener('submit', ev => { ev.preventDefault(); const v = $('g-time').value; if(v) saveGoal(v); });
 $('goalSkip').addEventListener('click', closeGoal);
@@ -1380,9 +1346,8 @@ sp.addEventListener('change', () => { splitHour = +sp.value; LS.set('dt.split', 
 addEventListener('pointerdown', unlockAudio, {once:true});
 addEventListener('keydown', unlockAudio, {once:true});
 
-/* ---------- widget css in the page + icon ---------- */
-const st = document.createElement('style'); st.textContent = 'body.floatmode{background:#1f1b16;height:100%}body.floatmode .shell{display:none}html:has(body.floatmode){height:100%}'
-  + WIDGET_CSS.replace(/html,body\{[^}]*\}\s*body\{[^}]*\}/, '').replace(/\*\{box-sizing:border-box\}/, ''); document.head.append(st);
+/* ---------- icon ---------- */
+
 function drawIcon(){
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#1f1b16'; g.beginPath(); g.roundRect(8,8,240,240,56); g.fill();
@@ -1444,9 +1409,6 @@ async function initDb(){
       if(d?.window){
         desktop = d;
         d.app?.dock?.setIcon(drawIcon()).catch(()=>{});
-        if(LS.get('dt.mode','full')==='float'){
-          if(running()) await setWindowMode('float'); else { LS.set('dt.mode','full'); }
-        }
         render();
       }
     }
